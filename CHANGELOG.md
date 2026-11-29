@@ -9,6 +9,11 @@
 
 ## [Unreleased]
 
+### 📱 Подготовка сборки iOS для TestFlight (версия `1.0.0`, билд `15`) (2026-11-29)
+- [`ui/mobile/app.json`](file:///Users/miko/MyProduction/AlanGo/ui/mobile/app.json): `ios.buildNumber` `14` → `15` (`version`: `1.0.0`).
+- [`ui/mobile/ios/AlanGo/Info.plist`](file:///Users/miko/MyProduction/AlanGo/ui/mobile/ios/AlanGo/Info.plist): `CFBundleVersion` `14` → `15` (`CFBundleShortVersionString`: `1.0.0`).
+- [`ui/mobile/ios/AlanGo.xcodeproj/project.pbxproj`](file:///Users/miko/MyProduction/AlanGo/ui/mobile/ios/AlanGo.xcodeproj/project.pbxproj): `CURRENT_PROJECT_VERSION` `14` → `15` (Debug и Release).
+
 ### 🚀 Деплой бэкенда и миграции `000014` на VPS (2026-11-29)
 - **Бэкап БД перед деплоем**: `/root/backups/alango/alango_backup_20261129_161359.sql.gz` (`18K`, `pg_dump -U postgres alango`, проверен `gzip -t` и маркером `-- PostgreSQL database dump complete`).
 - **Выкатка и проверка**: собран Linux-бинарник `bin/server`, загружена миграция `000014_finance_categories_and_incomes`, пересоздан `alango-api` (`alango-app:pre-20261129` → `alango-app:latest`), `schema_migrations: version = 14, dirty = f`. Проведён сквозной HTTPS-тест на `arena1@alan.kz`: создание общей категории → доход `15 000 ₸` → расход `4 000 ₸` → `GET /api/business/finance` (`net_profit = 11 000 ₸`) → удаление тестовых записей (`204`).
