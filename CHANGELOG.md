@@ -9,6 +9,10 @@
 
 ## [Unreleased]
 
+### 🚀 Деплой бэкенда и миграции `000014` на VPS (2026-11-29)
+- **Бэкап БД перед деплоем**: `/root/backups/alango/alango_backup_20261129_161359.sql.gz` (`18K`, `pg_dump -U postgres alango`, проверен `gzip -t` и маркером `-- PostgreSQL database dump complete`).
+- **Выкатка и проверка**: собран Linux-бинарник `bin/server`, загружена миграция `000014_finance_categories_and_incomes`, пересоздан `alango-api` (`alango-app:pre-20261129` → `alango-app:latest`), `schema_migrations: version = 14, dirty = f`. Проведён сквозной HTTPS-тест на `arena1@alan.kz`: создание общей категории → доход `15 000 ₸` → расход `4 000 ₸` → `GET /api/business/finance` (`net_profit = 11 000 ₸`) → удаление тестовых записей (`204`).
+
 ### 💹 Ручные доходы и общие пользовательские категории финансов (2026-11-29)
 - **Миграция `000014_finance_categories_and_incomes` ([up](file:///Users/miko/MyProduction/AlanGo/migrations/000014_finance_categories_and_incomes.up.sql), [down](file:///Users/miko/MyProduction/AlanGo/migrations/000014_finance_categories_and_incomes.down.sql))**:
   - Созданы таблицы `arena_finance_categories` (пользовательские категории со `scope` `'both' | 'income' | 'expense'`) и `arena_incomes` (ручные поступления арены); в `arena_expenses` снято жёсткое ограничение фиксированных категорий и добавлена связь `category_id`.
