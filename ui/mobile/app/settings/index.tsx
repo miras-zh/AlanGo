@@ -1,8 +1,10 @@
 import { useCallback, useState } from "react";
 import {
   ActivityIndicator,
+  Image,
   Linking,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -19,6 +21,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import Constants from "expo-constants";
 import * as Notifications from "expo-notifications";
 import { isHapticsEnabled, setHapticsEnabled, hapticSelection, hapticSuccess } from "@/lib/haptics";
+import { canSwitchAppIcon, getActiveAppIcon, setAppIcon, type AppIconChoice } from "@/lib/appIcon";
 import { requestNotificationPermissions } from "@/lib/pushNotificationsService";
 import { getServerPushStatus, registerForPushNotifications, sendServerTestPush } from "@/lib/push";
 import { sendAdminBroadcast, listAdminBroadcasts, type BroadcastCampaign } from "@/lib/notifications";
@@ -77,6 +80,8 @@ export default function SettingsScreen() {
   const [bCity, setBCity] = useState("");
   const [sendingBroadcast, setSendingBroadcast] = useState(false);
   const [campaigns, setCampaigns] = useState<BroadcastCampaign[]>([]);
+  const [activeIcon, setActiveIcon] = useState<AppIconChoice>("dark");
+  const [switchingIcon, setSwitchingIcon] = useState(false);
 
   const version = Constants.expoConfig?.version ?? "1.0.0";
   const build = Constants.expoConfig?.ios?.buildNumber;
@@ -102,6 +107,9 @@ export default function SettingsScreen() {
     } else {
       setIsAdmin(false);
     }
+    if (Platform.OS === "ios") {
+      getActiveAppIcon().then(setActiveIcon).catch(() => {});
+    }
     try {
       const keys = await cacheKeys();
       const pairs = await AsyncStorage.multiGet(keys);
@@ -121,6 +129,25 @@ export default function SettingsScreen() {
     setHapticsOn(val);
     await setHapticsEnabled(val);
     if (val) hapticSelection();
+  };
+
+  const handleSelectAppIcon = async (choice: AppIconChoice) => {
+    if (switchingIcon || choice === activeIcon) return;
+    hapticSelection();
+    if (!canSwitchAppIcon()) {
+      appAlert(SITE_NAME, t("settings.appIconUnavailable"));
+      return;
+    }
+    setSwitchingIcon(true);
+    try {
+      await setAppIcon(choice);
+      setActiveIcon(choice);
+      hapticSuccess();
+    } catch {
+      appAlert(t("common.error"), t("settings.appIconFailed"));
+    } finally {
+      setSwitchingIcon(false);
+    }
   };
 
   const toggleMarketingPush = async (val: boolean) => {
@@ -314,6 +341,58 @@ export default function SettingsScreen() {
             last
           />
         </View>
+
+        {Platform.OS === "ios" ? (
+          <>
+            <Text style={styles.sectionLabel}>{t("settings.appIconSection")}</Text>
+            <View style={[styles.card, { paddingVertical: spacing.md, gap: spacing.sm }]}>
+              <Text style={styles.rowSub}>{t("settings.appIconDesc")}</Text>
+              <View style={styles.iconGrid}>
+                {(
+                  [
+                    {
+                      key: "dark" as const,
+                      title: t("settings.appIconDark"),
+                      badge: t("settings.appIconDefault"),
+                      source: require("../../assets/icon.png"),
+                    },
+                    {
+                      key: "light" as const,
+                      title: t("settings.appIconLight"),
+                      badge: t("settings.appIconAlt"),
+                      source: require("../../assets/light_icon.png"),
+                    },
+                  ] as const
+                ).map((item) => {
+                  const selected = activeIcon === item.key;
+                  return (
+                    <Pressable
+                      key={item.key}
+                      disabled={switchingIcon}
+                      onPress={() => handleSelectAppIcon(item.key)}
+                      style={({ pressed }) => [
+                        styles.iconChoiceCard,
+                        selected && styles.iconChoiceCardActive,
+                        pressed && { opacity: 0.8 },
+                      ]}
+                    >
+                      <Image source={item.source} style={styles.iconPreview} />
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.iconChoiceTitle}>{item.title}</Text>
+                        <Text style={styles.iconChoiceSub}>{item.badge}</Text>
+                      </View>
+                      <Ionicons
+                        name={selected ? "checkmark-circle" : "ellipse-outline"}
+                        size={20}
+                        color={selected ? c.primary : c.textMuted}
+                      />
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+          </>
+        ) : null}
 
         {isAdmin ? (
           <>
@@ -699,5 +778,37 @@ const createStyles = (c: Palette) =>
     fontSize: 12,
     color: c.textSecondary,
     marginTop: 2,
+  },
+  iconGrid: {
+    gap: spacing.sm,
+    marginTop: spacing.xs,
+  },
+  iconChoiceCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.md,
+    padding: spacing.sm,
+    borderRadius: radii.button,
+    borderWidth: 1,
+    borderColor: c.border,
+    backgroundColor: c.background,
+  },
+  iconChoiceCardActive: {
+    borderColor: c.primary,
+    backgroundColor: c.primarySoft,
+  },
+  iconPreview: {
+    width: 44,
+    height: 44,
+    borderRadius: radii.smallChip,
+  },
+  iconChoiceTitle: {
+    ...typography.cardTitle,
+    color: c.textPrimary,
+  },
+  iconChoiceSub: {
+    ...typography.caption,
+    color: c.textSecondary,
+    marginTop: 1,
   },
 });

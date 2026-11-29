@@ -1,7 +1,10 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
+import DateTimePicker, { type DateTimePickerEvent } from "@react-native-community/datetimepicker";
 import {
   ActivityIndicator,
+  Keyboard,
   Modal,
+  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -12,25 +15,33 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useRouter } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { appAlert } from "@/lib/alert";
 import { useMyArenaId } from "@/lib/business";
 import {
   calculateIncomeStats,
   createArenaExpense,
+  createArenaIncome,
+  createFinanceCategory,
   deleteArenaExpense,
-  type ExpenseCategory,
+  deleteArenaIncome,
+  deleteFinanceCategory,
+  type FinanceCategoryItem,
+  type FinanceCategoryScope,
   type IncomeBreakdown,
 } from "@/lib/businessCrmData";
 import { KeyboardSheetView } from "@/components/KeyboardSheetView";
 import { hapticImpact, hapticSelection, hapticSuccess } from "@/lib/haptics";
 import { radii, spacing } from "@/constants/theme";
 
+import { useAppTheme } from "@/theme/ThemeProvider";
 import { usePalette, useThemedStyles, type Palette } from "@/theme/palette";
-import { formatNumber, useT, type MessageKey } from "@/lib/i18n";
+import { formatNumber, useLocaleTag, useT, type MessageKey } from "@/lib/i18n";
 import { displayDate } from "@/lib/dataLabels";
 import { getErrorMessage } from "@/lib/errorMessage";
+
+type EntryKind = "income" | "expense";
 
 const PERIODS: { key: "today" | "week" | "month" | "all"; label: MessageKey }[] = [
   { key: "today", label: "income.today" },
@@ -39,26 +50,45 @@ const PERIODS: { key: "today" | "week" | "month" | "all"; label: MessageKey }[] 
   { key: "all", label: "income.all" },
 ];
 
-const EXPENSE_CATEGORIES: { key: ExpenseCategory; label: MessageKey; icon: keyof typeof Ionicons.glyphMap }[] = [
-  { key: "rent", label: "expenses.catRent", icon: "business-outline" },
-  { key: "salary", label: "expenses.catSalary", icon: "people-outline" },
-  { key: "utilities", label: "expenses.catUtilities", icon: "flash-outline" },
-  { key: "equipment", label: "expenses.catEquipment", icon: "basketball-outline" },
-  { key: "marketing", label: "expenses.catMarketing", icon: "megaphone-outline" },
-  { key: "other", label: "expenses.catOther", icon: "receipt-outline" },
+const BUILTIN_CATEGORIES: {
+  key: string;
+  label: MessageKey;
+  icon: keyof typeof Ionicons.glyphMap;
+  scope: FinanceCategoryScope;
+}[] = [
+  { key: "rent", label: "expenses.catRent", icon: "business-outline", scope: "expense" },
+  { key: "salary", label: "expenses.catSalary", icon: "people-outline", scope: "expense" },
+  { key: "utilities", label: "expenses.catUtilities", icon: "flash-outline", scope: "expense" },
+  { key: "equipment", label: "expenses.catEquipment", icon: "basketball-outline", scope: "expense" },
+  { key: "marketing", label: "expenses.catMarketing", icon: "megaphone-outline", scope: "expense" },
+  { key: "bar", label: "finance.catBar", icon: "cafe-outline", scope: "income" },
+  { key: "rental", label: "finance.catRental", icon: "tennisball-outline", scope: "income" },
+  { key: "tournament", label: "finance.catTournament", icon: "trophy-outline", scope: "income" },
+  { key: "other", label: "expenses.catOther", icon: "receipt-outline", scope: "both" },
 ];
 
-function todayISODate(): string {
-  const d = new Date();
+function formatISODateLocal(d: Date): string {
   const y = d.getFullYear();
   const m = String(d.getMonth() + 1).padStart(2, "0");
   const day = String(d.getDate()).padStart(2, "0");
   return `${y}-${m}-${day}`;
 }
 
+function todayISODate(): string {
+  return formatISODateLocal(new Date());
+}
+
+function parseISODateLocal(iso: string): Date {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso.trim());
+  if (!m) return new Date();
+  return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+}
+
 export default function BusinessIncomeScreen() {
   const c = usePalette();
   const t = useT();
+  const localeTag = useLocaleTag();
+  const { isDark } = useAppTheme();
   const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const { arenaId, loading: arenaLoading } = useMyArenaId();
@@ -69,14 +99,22 @@ export default function BusinessIncomeScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
-  // Add Expense Modal
-  const [expenseModal, setExpenseModal] = useState(false);
-  const [expCat, setExpCat] = useState<ExpenseCategory>("other");
-  const [expTitle, setExpTitle] = useState("");
-  const [expAmount, setExpAmount] = useState("");
-  const [expDate, setExpDate] = useState(todayISODate);
-  const [expNotes, setExpNotes] = useState("");
-  const [savingExp, setSavingExp] = useState(false);
+  // Unified Finance Entry Modal (Income / Expense) + Inline Category Creator
+  const [entryModal, setEntryModal] = useState(false);
+  const [entryKind, setEntryKind] = useState<EntryKind>("expense");
+  const [selectedBuiltinCat, setSelectedBuiltinCat] = useState<string>("other");
+  const [selectedCustomCatId, setSelectedCustomCatId] = useState<number | null>(null);
+  const [entryTitle, setEntryTitle] = useState("");
+  const [entryAmount, setEntryAmount] = useState("");
+  const [entryDate, setEntryDate] = useState(todayISODate);
+  const [showDatePicker, setShowDatePicker] = useState(false);
+  const [entryNotes, setEntryNotes] = useState("");
+  const [savingEntry, setSavingEntry] = useState(false);
+
+  const [showNewCategoryForm, setShowNewCategoryForm] = useState(false);
+  const [newCatName, setNewCatName] = useState("");
+  const [newCatScope, setNewCatScope] = useState<FinanceCategoryScope>("both");
+  const [savingCategory, setSavingCategory] = useState(false);
 
   const loadData = useCallback(async () => {
     if (arenaLoading) return;
@@ -96,13 +134,65 @@ export default function BusinessIncomeScreen() {
     }
   }, [arenaId, arenaLoading, selectedPeriod]);
 
-  useEffect(() => {
-    loadData();
-  }, [loadData]);
+  useFocusEffect(
+    useCallback(() => {
+      loadData();
+    }, [loadData])
+  );
 
-  const catLabel = (cat: ExpenseCategory): string => {
-    const found = EXPENSE_CATEGORIES.find((x) => x.key === cat);
+  const catLabel = (cat: string): string => {
+    const found = BUILTIN_CATEGORIES.find((x) => x.key === cat);
     return found ? t(found.label) : cat;
+  };
+
+  const visibleBuiltinCategories = useMemo(
+    () =>
+      BUILTIN_CATEGORIES.filter(
+        (cat) => cat.scope === "both" || cat.scope === entryKind
+      ),
+    [entryKind]
+  );
+
+  const visibleCustomCategories = useMemo(
+    () =>
+      (stats?.customCategories ?? []).filter(
+        (cat) => cat.scope === "both" || cat.scope === entryKind
+      ),
+    [stats?.customCategories, entryKind]
+  );
+
+  const openEntryModal = (kind: EntryKind) => {
+    hapticSelection();
+    setEntryKind(kind);
+    setSelectedCustomCatId(null);
+    setSelectedBuiltinCat("other");
+    setEntryTitle("");
+    setEntryAmount("");
+    setEntryDate(todayISODate());
+    setEntryNotes("");
+    setShowDatePicker(false);
+    setShowNewCategoryForm(false);
+    setNewCatName("");
+    setNewCatScope("both");
+    setEntryModal(true);
+  };
+
+  const handleEntryKindChange = (nextKind: EntryKind) => {
+    if (nextKind === entryKind) return;
+    hapticSelection();
+    setEntryKind(nextKind);
+    if (selectedCustomCatId) {
+      const cur = (stats?.customCategories ?? []).find((x) => x.id === selectedCustomCatId);
+      if (cur && cur.scope !== "both" && cur.scope !== nextKind) {
+        setSelectedCustomCatId(null);
+        setSelectedBuiltinCat("other");
+      }
+    } else {
+      const cur = BUILTIN_CATEGORIES.find((x) => x.key === selectedBuiltinCat);
+      if (cur && cur.scope !== "both" && cur.scope !== nextKind) {
+        setSelectedBuiltinCat("other");
+      }
+    }
   };
 
   const handleShareReport = async () => {
@@ -116,6 +206,8 @@ export default function BusinessIncomeScreen() {
               ? t("income.periodToday")
               : selectedPeriod === "week"
               ? t("income.periodWeek")
+              : selectedPeriod === "all"
+              ? t("income.periodAll")
               : t("income.periodMonth"),
           revenue: formatNumber(stats.totalRevenue),
           collected: formatNumber(stats.collectedAmount),
@@ -128,41 +220,141 @@ export default function BusinessIncomeScreen() {
     } catch {}
   };
 
-  const handleCreateExpense = async () => {
-    const amountNum = Number(expAmount.replace(/\D/g, ""));
-    setSavingExp(true);
-    try {
-      await createArenaExpense({
-        category: expCat,
-        title: expTitle.trim(),
-        amount: amountNum,
-        expense_date: expDate.trim() || todayISODate(),
-        notes: expNotes.trim(),
-      });
-      setExpenseModal(false);
-      setExpTitle("");
-      setExpAmount("");
-      setExpNotes("");
-      hapticSuccess();
-      await loadData();
-      appAlert(t("common.success"), t("income.expenseAdded"));
-    } catch (err) {
-      appAlert(t("common.error"), getErrorMessage(err));
-    } finally {
-      setSavingExp(false);
+  const handleEntryDateChange = (event: DateTimePickerEvent, selected?: Date) => {
+    if (Platform.OS === "android") {
+      setShowDatePicker(false);
+    }
+    if (event.type !== "dismissed" && selected) {
+      setEntryDate(formatISODateLocal(selected));
     }
   };
 
-  const handleDeleteExpense = (id: number) => {
+  const handleCreateCategory = async () => {
+    const clean = newCatName.trim();
+    if (!clean) return;
+    setSavingCategory(true);
+    try {
+      const created = await createFinanceCategory({
+        name: clean,
+        scope: newCatScope,
+      });
+      hapticSuccess();
+      setStats((prev) =>
+        prev
+          ? {
+              ...prev,
+              customCategories: [...prev.customCategories, created],
+            }
+          : prev
+      );
+      if (created.scope === "both" || created.scope === entryKind) {
+        setSelectedCustomCatId(created.id);
+        setSelectedBuiltinCat(created.name);
+      }
+      setNewCatName("");
+      setShowNewCategoryForm(false);
+    } catch (err) {
+      appAlert(t("common.error"), getErrorMessage(err));
+    } finally {
+      setSavingCategory(false);
+    }
+  };
+
+  const handleDeleteCategory = (cat: FinanceCategoryItem) => {
     hapticImpact();
-    appAlert(t("income.expenseDeleteTitle"), t("income.expenseDeleteText"), [
+    appAlert(t("finance.categoryDeleteTitle"), t("finance.categoryDeleteText"), [
       { text: t("common.cancel"), style: "cancel" },
       {
         text: t("common.delete"),
         style: "destructive",
         onPress: async () => {
           try {
-            await deleteArenaExpense(id);
+            await deleteFinanceCategory(cat.id);
+            if (selectedCustomCatId === cat.id) {
+              setSelectedCustomCatId(null);
+              setSelectedBuiltinCat("other");
+            }
+            setStats((prev) =>
+              prev
+                ? {
+                    ...prev,
+                    customCategories: prev.customCategories.filter((x) => x.id !== cat.id),
+                  }
+                : prev
+            );
+          } catch (err) {
+            appAlert(t("common.error"), getErrorMessage(err));
+          }
+        },
+      },
+    ]);
+  };
+
+  const handleSaveEntry = async () => {
+    const amountNum = Number(entryAmount.replace(/\D/g, ""));
+    setSavingEntry(true);
+    try {
+      const dateStr = entryDate.trim() || todayISODate();
+      const chosenCustom = selectedCustomCatId
+        ? (stats?.customCategories ?? []).find((x) => x.id === selectedCustomCatId)
+        : undefined;
+      const catPayload = chosenCustom
+        ? { category: chosenCustom.name, category_id: chosenCustom.id }
+        : { category: selectedBuiltinCat };
+
+      if (entryKind === "income") {
+        await createArenaIncome({
+          ...catPayload,
+          title: entryTitle.trim(),
+          amount: amountNum,
+          income_date: dateStr,
+          notes: entryNotes.trim(),
+        });
+      } else {
+        await createArenaExpense({
+          ...catPayload,
+          title: entryTitle.trim(),
+          amount: amountNum,
+          expense_date: dateStr,
+          notes: entryNotes.trim(),
+        });
+      }
+
+      setEntryModal(false);
+      setShowDatePicker(false);
+      setEntryTitle("");
+      setEntryAmount("");
+      setEntryDate(todayISODate());
+      setEntryNotes("");
+      hapticSuccess();
+      await loadData();
+      appAlert(
+        t("common.success"),
+        entryKind === "income" ? t("income.incomeAdded") : t("income.expenseAdded")
+      );
+    } catch (err) {
+      appAlert(t("common.error"), getErrorMessage(err));
+    } finally {
+      setSavingEntry(false);
+    }
+  };
+
+  const handleDeleteEntry = (kind: EntryKind, id: number) => {
+    hapticImpact();
+    const titleKey = kind === "income" ? "income.incomeDeleteTitle" : "income.expenseDeleteTitle";
+    const textKey = kind === "income" ? "income.incomeDeleteText" : "income.expenseDeleteText";
+    appAlert(t(titleKey), t(textKey), [
+      { text: t("common.cancel"), style: "cancel" },
+      {
+        text: t("common.delete"),
+        style: "destructive",
+        onPress: async () => {
+          try {
+            if (kind === "income") {
+              await deleteArenaIncome(id);
+            } else {
+              await deleteArenaExpense(id);
+            }
             await loadData();
           } catch (err) {
             appAlert(t("common.error"), getErrorMessage(err));
@@ -218,7 +410,7 @@ export default function BusinessIncomeScreen() {
         })}
       </View>
 
-      {/* Tab switcher: Overview vs Expenses */}
+      {/* Tab switcher: Overview/Income vs Expenses */}
       <View style={styles.tabRow}>
         <Pressable
           style={[styles.tabBtn, activeTab === "overview" && styles.tabBtnActive]}
@@ -309,21 +501,50 @@ export default function BusinessIncomeScreen() {
               </View>
             </View>
 
+            {(stats?.manualIncomeTotal ?? 0) > 0 ? (
+              <Text style={styles.heroSub}>
+                {t("income.bookingsAndManual", {
+                  bookings: formatNumber(stats?.bookingRevenue || 0),
+                  manual: formatNumber(stats?.manualIncomeTotal || 0),
+                })}
+              </Text>
+            ) : null}
+
             {(stats?.unpaidAmount ?? 0) > 0 ? (
-              <Text style={[styles.heroSub, { color: c.warning, marginTop: 8 }]}>
+              <Text style={[styles.heroSub, { color: c.warning, marginTop: 4 }]}>
                 {t("income.unpaidDebt")}: {formatNumber(stats?.unpaidAmount || 0)} ₸
               </Text>
-            ) : (
+            ) : !(stats?.manualIncomeTotal ?? 0) ? (
               <Text style={styles.heroSub}>
                 {stats?.confirmedBookingsCount
                   ? t("income.byBookings", { count: stats.confirmedBookingsCount })
                   : t("income.noBookings")}
               </Text>
-            )}
+            ) : null}
           </View>
 
           {activeTab === "overview" ? (
             <>
+              {/* Quick Add Income / Expense Actions */}
+              <View style={styles.quickActionRow}>
+                <Pressable
+                  testID="add-income-btn"
+                  style={[styles.addExpenseBtn, { flex: 1 }]}
+                  onPress={() => openEntryModal("income")}
+                >
+                  <Ionicons name="add-circle" size={18} color={c.onPrimary} />
+                  <Text style={styles.addExpenseBtnText}>{t("income.addIncome")}</Text>
+                </Pressable>
+                <Pressable
+                  testID="add-expense-quick-btn"
+                  style={styles.secondaryActionBtn}
+                  onPress={() => openEntryModal("expense")}
+                >
+                  <Ionicons name="remove-circle-outline" size={18} color={c.error} />
+                  <Text style={styles.secondaryActionText}>{t("income.addExpense")}</Text>
+                </Pressable>
+              </View>
+
               {/* 3 KPI Cards */}
               <View style={styles.kpiRow}>
                 <View style={styles.kpiCard}>
@@ -359,6 +580,65 @@ export default function BusinessIncomeScreen() {
                 </View>
               </View>
 
+              {/* Manual Incomes List + Categories */}
+              <View style={styles.sectionCard}>
+                <Text style={styles.sectionTitle}>
+                  {t("income.manualIncomes")} ({stats?.incomes.length ?? 0})
+                </Text>
+
+                {(stats?.incomeCategories.length ?? 0) > 0 ? (
+                  <View style={styles.hallsList}>
+                    {stats?.incomeCategories.map((cat) => {
+                      const pct =
+                        (stats.manualIncomeTotal || 0) > 0
+                          ? Math.min(100, Math.round((cat.amount / stats.manualIncomeTotal) * 100))
+                          : 0;
+                      return (
+                        <View key={cat.category} style={styles.hallRevenueItem}>
+                          <View style={styles.hallHeaderRow}>
+                            <Text style={styles.hallTitle}>{catLabel(cat.category)}</Text>
+                            <Text style={styles.hallAmount}>+{formatNumber(cat.amount)} ₸</Text>
+                          </View>
+                          <View style={styles.progressTrack}>
+                            <View
+                              style={[
+                                styles.progressBar,
+                                { width: `${Math.max(4, pct)}%` },
+                              ]}
+                            />
+                          </View>
+                        </View>
+                      );
+                    })}
+                  </View>
+                ) : null}
+
+                <View style={styles.txList}>
+                  {!stats?.incomes.length ? (
+                    <Text style={styles.emptyNote}>{t("income.noIncomes")}</Text>
+                  ) : null}
+                  {stats?.incomes.map((inc) => (
+                    <View key={inc.id} style={styles.txItem}>
+                      <View style={styles.txIconBox}>
+                        <Ionicons name="trending-up" size={18} color={c.primary} />
+                      </View>
+                      <View style={styles.txInfo}>
+                        <Text style={styles.txClient}>{inc.title}</Text>
+                        <Text style={styles.txMeta}>
+                          {catLabel(inc.category)} • {displayDate(inc.income_date, t)}
+                        </Text>
+                      </View>
+                      <View style={{ alignItems: "flex-end", gap: 4 }}>
+                        <Text style={styles.txAmount}>+{formatNumber(inc.amount)} ₸</Text>
+                        <Pressable onPress={() => handleDeleteEntry("income", inc.id)} hitSlop={8}>
+                          <Ionicons name="trash-outline" size={15} color={c.textMuted} />
+                        </Pressable>
+                      </View>
+                    </View>
+                  ))}
+                </View>
+              </View>
+
               {/* Breakdown By Halls */}
               <View style={styles.sectionCard}>
                 <Text style={styles.sectionTitle}>{t("income.byVenue")}</Text>
@@ -367,7 +647,7 @@ export default function BusinessIncomeScreen() {
                     <Text style={styles.emptyNote}>{t("income.noHalls")}</Text>
                   ) : null}
                   {stats?.hallRevenues.map((h) => {
-                    const total = stats.totalRevenue;
+                    const total = stats.bookingRevenue || stats.totalRevenue;
                     const percent = total > 0 ? Math.min(100, Math.round((h.revenue / total) * 100)) : 0;
 
                     return (
@@ -400,7 +680,7 @@ export default function BusinessIncomeScreen() {
                 </View>
               </View>
 
-              {/* Recent Transactions */}
+              {/* Recent Booking Transactions */}
               <View style={styles.sectionCard}>
                 <Text style={styles.sectionTitle}>{t("income.recent")}</Text>
                 <View style={styles.txList}>
@@ -433,10 +713,7 @@ export default function BusinessIncomeScreen() {
             <>
               <Pressable
                 style={styles.addExpenseBtn}
-                onPress={() => {
-                  hapticSelection();
-                  setExpenseModal(true);
-                }}
+                onPress={() => openEntryModal("expense")}
               >
                 <Ionicons name="add-circle" size={18} color={c.onPrimary} />
                 <Text style={styles.addExpenseBtnText}>{t("income.addExpense")}</Text>
@@ -495,7 +772,7 @@ export default function BusinessIncomeScreen() {
                         <Text style={[styles.txAmount, { color: c.error }]}>
                           -{formatNumber(exp.amount)} ₸
                         </Text>
-                        <Pressable onPress={() => handleDeleteExpense(exp.id)} hitSlop={8}>
+                        <Pressable onPress={() => handleDeleteEntry("expense", exp.id)} hitSlop={8}>
                           <Ionicons name="trash-outline" size={15} color={c.textMuted} />
                         </Pressable>
                       </View>
@@ -508,32 +785,180 @@ export default function BusinessIncomeScreen() {
         </ScrollView>
       )}
 
-      {/* Add Expense Modal */}
+      {/* Unified Add Income / Expense + Shared Categories Modal */}
       <Modal
-        visible={expenseModal}
+        visible={entryModal}
         animationType="slide"
         transparent
-        onRequestClose={() => setExpenseModal(false)}
+        onRequestClose={() => {
+          setShowDatePicker(false);
+          setEntryModal(false);
+        }}
       >
         <KeyboardSheetView style={styles.modalOverlay}>
           <View style={styles.modalCard}>
             <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>{t("income.addExpense")}</Text>
-              <Pressable onPress={() => setExpenseModal(false)} hitSlop={10}>
+              <Text style={styles.modalTitle}>
+                {entryKind === "income" ? t("income.addIncome") : t("income.addExpense")}
+              </Text>
+              <Pressable
+                onPress={() => {
+                  setShowDatePicker(false);
+                  setEntryModal(false);
+                }}
+                hitSlop={10}
+              >
                 <Ionicons name="close" size={22} color={c.textPrimary} />
               </Pressable>
             </View>
 
             <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 10 }}>
-              <Text style={styles.inputLabel}>{t("expenses.category")}</Text>
+              {/* Kind switcher: Income vs Expense */}
+              <View style={styles.tabRowInline}>
+                {(["income", "expense"] as const).map((k) => {
+                  const active = entryKind === k;
+                  return (
+                    <Pressable
+                      key={k}
+                      style={[
+                        styles.kindPill,
+                        active && (k === "income" ? styles.kindPillIncome : styles.kindPillExpense),
+                      ]}
+                      onPress={() => handleEntryKindChange(k)}
+                    >
+                      <Ionicons
+                        name={k === "income" ? "trending-up" : "trending-down"}
+                        size={15}
+                        color={active ? (k === "income" ? c.primary : c.error) : c.textSecondary}
+                      />
+                      <Text
+                        style={[
+                          styles.kindPillText,
+                          active && { color: k === "income" ? c.primary : c.error, fontWeight: "800" },
+                        ]}
+                      >
+                        {k === "income" ? t("finance.opIncome") : t("finance.opExpense")}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+
+              <View style={styles.catHeaderRow}>
+                <Text style={styles.inputLabel}>{t("expenses.category")}</Text>
+                <Pressable
+                  onPress={() => {
+                    hapticSelection();
+                    setShowNewCategoryForm((prev) => !prev);
+                  }}
+                >
+                  <Text style={styles.addCategoryLink}>{t("finance.addCategory")}</Text>
+                </Pressable>
+              </View>
+
+              {showNewCategoryForm ? (
+                <View style={styles.newCategoryCard}>
+                  <Text style={styles.inputLabel}>{t("finance.categoryName")}</Text>
+                  <TextInput
+                    style={styles.input}
+                    value={newCatName}
+                    onChangeText={setNewCatName}
+                    placeholder={t("finance.categoryNamePlaceholder")}
+                    placeholderTextColor={c.textMuted}
+                    maxLength={64}
+                  />
+                  <View style={styles.catGrid}>
+                    {(
+                      [
+                        { key: "both" as const, label: t("finance.categoryScopeBoth") },
+                        { key: "income" as const, label: t("finance.categoryScopeIncome") },
+                        { key: "expense" as const, label: t("finance.categoryScopeExpense") },
+                      ] as const
+                    ).map((sc) => {
+                      const active = newCatScope === sc.key;
+                      return (
+                        <Pressable
+                          key={sc.key}
+                          style={[styles.catChip, active && styles.catChipActive]}
+                          onPress={() => {
+                            hapticSelection();
+                            setNewCatScope(sc.key);
+                          }}
+                        >
+                          <Text style={[styles.catChipText, active && styles.catChipTextActive]}>
+                            {sc.label}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                  <View style={styles.newCatActions}>
+                    <Pressable
+                      style={styles.cancelCatBtn}
+                      onPress={() => setShowNewCategoryForm(false)}
+                    >
+                      <Text style={styles.cancelCatBtnText}>{t("common.cancel")}</Text>
+                    </Pressable>
+                    <Pressable
+                      style={[styles.saveCatBtn, (!newCatName.trim() || savingCategory) && { opacity: 0.6 }]}
+                      disabled={!newCatName.trim() || savingCategory}
+                      onPress={handleCreateCategory}
+                    >
+                      <Text style={styles.saveCatBtnText}>
+                        {savingCategory ? t("common.saving") : t("common.save")}
+                      </Text>
+                    </Pressable>
+                  </View>
+                </View>
+              ) : null}
+
               <View style={styles.catGrid}>
-                {EXPENSE_CATEGORIES.map((cat) => {
-                  const active = expCat === cat.key;
+                {visibleCustomCategories.map((cat) => {
+                  const active = selectedCustomCatId === cat.id;
+                  return (
+                    <View
+                      key={`custom-${cat.id}`}
+                      style={[styles.catChip, active && styles.catChipActive]}
+                    >
+                      <Pressable
+                        style={styles.customChipSelect}
+                        onPress={() => {
+                          hapticSelection();
+                          setSelectedCustomCatId(cat.id);
+                          setSelectedBuiltinCat(cat.name);
+                        }}
+                      >
+                        <Ionicons
+                          name="pricetag-outline"
+                          size={13}
+                          color={active ? c.primary : c.textSecondary}
+                        />
+                        <Text style={[styles.catChipText, active && styles.catChipTextActive]}>
+                          {cat.name}
+                        </Text>
+                      </Pressable>
+                      <Pressable
+                        onPress={() => handleDeleteCategory(cat)}
+                        hitSlop={6}
+                        style={{ paddingLeft: 2 }}
+                      >
+                        <Ionicons name="close-circle" size={14} color={c.textMuted} />
+                      </Pressable>
+                    </View>
+                  );
+                })}
+
+                {visibleBuiltinCategories.map((cat) => {
+                  const active = !selectedCustomCatId && selectedBuiltinCat === cat.key;
                   return (
                     <Pressable
                       key={cat.key}
                       style={[styles.catChip, active && styles.catChipActive]}
-                      onPress={() => setExpCat(cat.key)}
+                      onPress={() => {
+                        hapticSelection();
+                        setSelectedCustomCatId(null);
+                        setSelectedBuiltinCat(cat.key);
+                      }}
                     >
                       <Ionicons
                         name={cat.icon}
@@ -548,50 +973,102 @@ export default function BusinessIncomeScreen() {
                 })}
               </View>
 
-              <Text style={styles.inputLabel}>{t("expenses.title")}</Text>
+              <Text style={styles.inputLabel}>
+                {entryKind === "income" ? t("finance.titleIncome") : t("expenses.title")}
+              </Text>
               <TextInput
                 style={styles.input}
-                value={expTitle}
-                onChangeText={setExpTitle}
-                placeholder={t("expenses.titlePlaceholder")}
+                value={entryTitle}
+                onChangeText={setEntryTitle}
+                placeholder={
+                  entryKind === "income"
+                    ? t("finance.titlePlaceholderIncome")
+                    : t("expenses.titlePlaceholder")
+                }
                 placeholderTextColor={c.textMuted}
               />
 
               <Text style={styles.inputLabel}>{t("expenses.amount")}</Text>
               <TextInput
                 style={styles.input}
-                value={expAmount}
-                onChangeText={setExpAmount}
+                value={entryAmount}
+                onChangeText={setEntryAmount}
                 keyboardType="numeric"
                 placeholder="25000"
                 placeholderTextColor={c.textMuted}
               />
 
               <Text style={styles.inputLabel}>{t("expenses.date")}</Text>
-              <TextInput
-                style={styles.input}
-                value={expDate}
-                onChangeText={setExpDate}
-                placeholder={todayISODate()}
-                placeholderTextColor={c.textMuted}
-              />
+              <Pressable
+                testID="expense-date-btn"
+                style={styles.datePickerBtn}
+                onPress={() => {
+                  Keyboard.dismiss();
+                  hapticSelection();
+                  setShowDatePicker((prev) => !prev);
+                }}
+              >
+                <Ionicons name="calendar-outline" size={18} color={c.primary} />
+                <Text style={styles.datePickerBtnText}>
+                  {displayDate(entryDate, t)} ({entryDate})
+                </Text>
+                <Ionicons
+                  name={showDatePicker ? "chevron-up" : "chevron-down"}
+                  size={16}
+                  color={c.textMuted}
+                />
+              </Pressable>
+
+              {showDatePicker ? (
+                <View style={styles.inlinePickerWrap}>
+                  <DateTimePicker
+                    value={parseISODateLocal(entryDate)}
+                    mode="date"
+                    display={Platform.OS === "ios" ? "spinner" : "default"}
+                    maximumDate={new Date()}
+                    locale={localeTag}
+                    themeVariant={isDark ? "dark" : "light"}
+                    onChange={handleEntryDateChange}
+                  />
+                  {Platform.OS === "ios" ? (
+                    <View style={styles.inlinePickerActions}>
+                      <Pressable
+                        onPress={() => {
+                          hapticSelection();
+                          setEntryDate(todayISODate());
+                        }}
+                      >
+                        <Text style={styles.inlinePickerToday}>{t("income.today")}</Text>
+                      </Pressable>
+                      <Pressable
+                        onPress={() => {
+                          hapticSelection();
+                          setShowDatePicker(false);
+                        }}
+                      >
+                        <Text style={styles.inlinePickerDone}>{t("common.done")}</Text>
+                      </Pressable>
+                    </View>
+                  ) : null}
+                </View>
+              ) : null}
 
               <Text style={styles.inputLabel}>{t("expenses.notes")}</Text>
               <TextInput
                 style={styles.input}
-                value={expNotes}
-                onChangeText={setExpNotes}
+                value={entryNotes}
+                onChangeText={setEntryNotes}
                 placeholder={t("expenses.notes")}
                 placeholderTextColor={c.textMuted}
               />
 
               <Pressable
-                style={[styles.saveExpBtn, savingExp && { opacity: 0.6 }]}
-                disabled={savingExp}
-                onPress={handleCreateExpense}
+                style={[styles.saveExpBtn, savingEntry && { opacity: 0.6 }]}
+                disabled={savingEntry}
+                onPress={handleSaveEntry}
               >
                 <Text style={styles.saveExpBtnText}>
-                  {savingExp ? t("common.saving") : t("common.save")}
+                  {savingEntry ? t("common.saving") : t("common.save")}
                 </Text>
               </Pressable>
             </ScrollView>
@@ -766,6 +1243,27 @@ const createStyles = (c: Palette) =>
       color: c.textSecondary,
       marginTop: 6,
     },
+    quickActionRow: {
+      flexDirection: "row",
+      gap: 10,
+    },
+    secondaryActionBtn: {
+      flex: 1,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 6,
+      backgroundColor: c.surface,
+      borderRadius: radii.button,
+      borderWidth: 1,
+      borderColor: c.border,
+      paddingVertical: 13,
+    },
+    secondaryActionText: {
+      fontSize: 14,
+      fontWeight: "700",
+      color: c.error,
+    },
     kpiRow: {
       flexDirection: "row",
       gap: 10,
@@ -939,6 +1437,80 @@ const createStyles = (c: Palette) =>
       fontWeight: "800",
       color: c.textPrimary,
     },
+    tabRowInline: {
+      flexDirection: "row",
+      gap: 8,
+    },
+    kindPill: {
+      flex: 1,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 6,
+      paddingVertical: 9,
+      borderRadius: radii.smallChip,
+      borderWidth: 1,
+      borderColor: c.border,
+      backgroundColor: c.background,
+    },
+    kindPillIncome: {
+      borderColor: c.primary,
+      backgroundColor: c.primarySoft,
+    },
+    kindPillExpense: {
+      borderColor: c.error,
+      backgroundColor: "rgba(240,68,82,0.12)",
+    },
+    kindPillText: {
+      fontSize: 13,
+      fontWeight: "600",
+      color: c.textSecondary,
+    },
+    catHeaderRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+    },
+    addCategoryLink: {
+      fontSize: 12,
+      fontWeight: "700",
+      color: c.primary,
+    },
+    newCategoryCard: {
+      backgroundColor: c.background,
+      borderRadius: radii.card,
+      borderWidth: 1,
+      borderColor: c.border,
+      padding: spacing.md,
+      gap: 8,
+    },
+    newCatActions: {
+      flexDirection: "row",
+      justifyContent: "flex-end",
+      gap: 8,
+      marginTop: 2,
+    },
+    cancelCatBtn: {
+      paddingHorizontal: 12,
+      paddingVertical: 8,
+      borderRadius: radii.smallChip,
+    },
+    cancelCatBtnText: {
+      fontSize: 12,
+      fontWeight: "600",
+      color: c.textSecondary,
+    },
+    saveCatBtn: {
+      backgroundColor: c.primary,
+      paddingHorizontal: 14,
+      paddingVertical: 8,
+      borderRadius: radii.smallChip,
+    },
+    saveCatBtnText: {
+      fontSize: 12,
+      fontWeight: "800",
+      color: c.onPrimary,
+    },
     inputLabel: {
       fontSize: 12,
       fontWeight: "700",
@@ -959,6 +1531,11 @@ const createStyles = (c: Palette) =>
       backgroundColor: c.background,
       borderWidth: 1,
       borderColor: c.border,
+    },
+    customChipSelect: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 5,
     },
     catChipActive: {
       backgroundColor: c.primarySoft,
@@ -982,6 +1559,48 @@ const createStyles = (c: Palette) =>
       paddingVertical: 10,
       fontSize: 14,
       color: c.textPrimary,
+    },
+    datePickerBtn: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 10,
+      backgroundColor: c.background,
+      borderRadius: radii.smallChip,
+      borderWidth: 1,
+      borderColor: c.border,
+      paddingHorizontal: spacing.md,
+      paddingVertical: 11,
+    },
+    datePickerBtnText: {
+      flex: 1,
+      fontSize: 14,
+      fontWeight: "600",
+      color: c.textPrimary,
+    },
+    inlinePickerWrap: {
+      backgroundColor: c.background,
+      borderRadius: radii.card,
+      borderWidth: 1,
+      borderColor: c.border,
+      paddingHorizontal: spacing.sm,
+      paddingBottom: spacing.sm,
+      overflow: "hidden",
+    },
+    inlinePickerActions: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      paddingHorizontal: spacing.sm,
+      paddingTop: 4,
+    },
+    inlinePickerToday: {
+      fontSize: 13,
+      fontWeight: "600",
+      color: c.textSecondary,
+    },
+    inlinePickerDone: {
+      fontSize: 13,
+      fontWeight: "700",
+      color: c.primary,
     },
     saveExpBtn: {
       backgroundColor: c.primary,

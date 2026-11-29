@@ -38,18 +38,34 @@ export interface StaffMember {
   avatarUrl?: string;
 }
 
+export type FinanceCategoryScope = "both" | "income" | "expense";
+
 export type ExpenseCategory =
   | "rent"
   | "salary"
   | "utilities"
   | "equipment"
   | "marketing"
-  | "other";
+  | "bar"
+  | "rental"
+  | "tournament"
+  | "other"
+  | (string & {});
+
+export interface FinanceCategoryItem {
+  id: number;
+  arena_id: number;
+  name: string;
+  scope: FinanceCategoryScope;
+  icon: string;
+  created_at: string;
+}
 
 export interface ArenaExpense {
   id: number;
   arena_id: number;
-  category: ExpenseCategory;
+  category: string;
+  category_id?: number | null;
   title: string;
   amount: number;
   expense_date: string;
@@ -57,9 +73,23 @@ export interface ArenaExpense {
   created_at: string;
 }
 
+export interface ArenaIncome {
+  id: number;
+  arena_id: number;
+  category: string;
+  category_id?: number | null;
+  title: string;
+  amount: number;
+  income_date: string;
+  notes: string;
+  created_at: string;
+}
+
 export interface IncomeBreakdown {
   period: "today" | "week" | "month" | "all";
   totalRevenue: number;
+  bookingRevenue: number;
+  manualIncomeTotal: number;
   collectedAmount: number;
   unpaidAmount: number;
   totalExpenses: number;
@@ -79,7 +109,12 @@ export interface IncomeBreakdown {
     hoursCount: number;
   }[];
   expenseCategories: {
-    category: ExpenseCategory;
+    category: string;
+    amount: number;
+    count: number;
+  }[];
+  incomeCategories: {
+    category: string;
     amount: number;
     count: number;
   }[];
@@ -93,6 +128,8 @@ export interface IncomeBreakdown {
     timeSlot: string;
   }[];
   expenses: ArenaExpense[];
+  incomes: ArenaIncome[];
+  customCategories: FinanceCategoryItem[];
 }
 
 export interface SmartReminderItem {
@@ -266,6 +303,8 @@ export async function calculateIncomeStats(
   return {
     period: d.period || period,
     totalRevenue: Number(d.total_revenue ?? 0),
+    bookingRevenue: Number(d.booking_revenue ?? d.total_revenue ?? 0),
+    manualIncomeTotal: Number(d.manual_income_total ?? 0),
     collectedAmount: Number(d.collected_amount ?? 0),
     unpaidAmount: Number(d.unpaid_amount ?? 0),
     totalExpenses: Number(d.total_expenses ?? 0),
@@ -289,7 +328,14 @@ export async function calculateIncomeStats(
       : [],
     expenseCategories: Array.isArray(d.expense_categories)
       ? d.expense_categories.map((c: any) => ({
-          category: c.category as ExpenseCategory,
+          category: String(c.category || "other"),
+          amount: Number(c.amount ?? 0),
+          count: Number(c.count ?? 0),
+        }))
+      : [],
+    incomeCategories: Array.isArray(d.income_categories)
+      ? d.income_categories.map((c: any) => ({
+          category: String(c.category || "other"),
           amount: Number(c.amount ?? 0),
           count: Number(c.count ?? 0),
         }))
@@ -306,11 +352,14 @@ export async function calculateIncomeStats(
         }))
       : [],
     expenses: Array.isArray(d.expenses) ? d.expenses : [],
+    incomes: Array.isArray(d.incomes) ? d.incomes : [],
+    customCategories: Array.isArray(d.custom_categories) ? d.custom_categories : [],
   };
 }
 
 export async function createArenaExpense(payload: {
-  category: ExpenseCategory;
+  category: string;
+  category_id?: number;
   title: string;
   amount: number;
   expense_date: string;
@@ -325,6 +374,48 @@ export async function createArenaExpense(payload: {
 
 export async function deleteArenaExpense(id: number): Promise<void> {
   await api.delete(`/api/business/expenses/${id}`);
+}
+
+export async function createArenaIncome(payload: {
+  category: string;
+  category_id?: number;
+  title: string;
+  amount: number;
+  income_date: string;
+  notes?: string;
+}): Promise<ArenaIncome> {
+  const res = await api.post<{ income: ArenaIncome }>(
+    "/api/business/incomes",
+    payload
+  );
+  return res.data.income;
+}
+
+export async function deleteArenaIncome(id: number): Promise<void> {
+  await api.delete(`/api/business/incomes/${id}`);
+}
+
+export async function listFinanceCategories(): Promise<FinanceCategoryItem[]> {
+  const res = await api.get<{ categories: FinanceCategoryItem[] }>(
+    "/api/business/finance/categories"
+  );
+  return Array.isArray(res.data?.categories) ? res.data.categories : [];
+}
+
+export async function createFinanceCategory(payload: {
+  name: string;
+  scope?: FinanceCategoryScope;
+  icon?: string;
+}): Promise<FinanceCategoryItem> {
+  const res = await api.post<{ category: FinanceCategoryItem }>(
+    "/api/business/finance/categories",
+    payload
+  );
+  return res.data.category;
+}
+
+export async function deleteFinanceCategory(id: number): Promise<void> {
+  await api.delete(`/api/business/finance/categories/${id}`);
 }
 
 export async function getRemindersDashboard(): Promise<RemindersDashboard> {

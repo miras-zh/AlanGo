@@ -9,6 +9,29 @@
 
 ## [Unreleased]
 
+### 💹 Ручные доходы и общие пользовательские категории финансов (2026-11-29)
+- **Миграция `000014_finance_categories_and_incomes` ([up](file:///Users/miko/MyProduction/AlanGo/migrations/000014_finance_categories_and_incomes.up.sql), [down](file:///Users/miko/MyProduction/AlanGo/migrations/000014_finance_categories_and_incomes.down.sql))**:
+  - Созданы таблицы `arena_finance_categories` (пользовательские категории со `scope` `'both' | 'income' | 'expense'`) и `arena_incomes` (ручные поступления арены); в `arena_expenses` снято жёсткое ограничение фиксированных категорий и добавлена связь `category_id`.
+- **Go-бэкенд ([internal/sport/finance.go](file:///Users/miko/MyProduction/AlanGo/internal/sport/finance.go), [internal/router/router.go](file:///Users/miko/MyProduction/AlanGo/internal/router/router.go))**:
+  - Добавлены `GET/POST/DELETE /api/business/finance/categories`, `POST/DELETE /api/business/incomes` и поддержка общих категорий в `CreateOwnExpense`; в `GetFinanceReport` объединены выручка от броней и ручные доходы (`booking_revenue`, `manual_income_total`, `income_categories`, `incomes`, `custom_categories`).
+- **Мобильный экран финансов ([income.tsx](file:///Users/miko/MyProduction/AlanGo/ui/mobile/app/business/income.tsx), [businessCrmData.ts](file:///Users/miko/MyProduction/AlanGo/ui/mobile/lib/businessCrmData.ts), [locales/{ru,en,kk}.ts](file:///Users/miko/MyProduction/AlanGo/ui/mobile/lib/locales/ru.ts))**:
+  - Добавлена единая модалка добавления операции с переключателем **Доход / Расход**, выбором стандартных и общих пользовательских категорий, созданием/удалением категорий на месте (`+ Категория`), а также списком и разбивкой прочих доходов на экране «Обзор и доходы».
+
+### 💰 Улучшения учёта финансов и оплаты ручных броней (2026-11-29)
+- **Нативный пикер даты расхода и точный Share-отчёт ([income.tsx](file:///Users/miko/MyProduction/AlanGo/ui/mobile/app/business/income.tsx), [locales/{ru,en,kk}.ts](file:///Users/miko/MyProduction/AlanGo/ui/mobile/lib/locales/ru.ts))**: текстовое поле даты в модалке «Добавить расход» заменено на встроенный нативный `DateTimePicker (mode="date")`, а в тексте экспорта для периода «За всё время» исправлен ключ `income.periodAll`.
+- **Выбор оплаты при ручной записи ([ManualBookingModal.tsx](file:///Users/miko/MyProduction/AlanGo/ui/mobile/components/ManualBookingModal.tsx))**: добавлены чипы статуса оплаты («Не оплачено» / «Предоплата 2 000 ₸» / «Оплачено 100%») с автоматическим вызовом `updateBookingPayment` сразу после создания брони.
+
+### 🎨 Переключатель иконки приложения в Настройках iOS (версия `1.0.0`, билд `14`) (2026-11-27)
+- **Тёмная иконка по умолчанию ([app.json](file:///Users/miko/MyProduction/AlanGo/ui/mobile/app.json))**: `ios.icon` переключён с `{ light, dark, tinted }` обратно на `"./assets/icon.png"` (тёмная иконка по умолчанию для App Store / TestFlight и домашнего экрана); `ios.buildNumber` поднят `13` → `14`.
+- **Альтернативная светлая иконка и нативный модуль ([withAlternateAppIcons.js](file:///Users/miko/MyProduction/AlanGo/ui/mobile/plugins/withAlternateAppIcons.js), [appIcon.ts](file:///Users/miko/MyProduction/AlanGo/ui/mobile/lib/appIcon.ts))**: добавлен Expo config plugin, подключающий `AlanGoLight.appiconset` (`assets/light_icon.png`) через `ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES` и Objective-C модуль `AlanGoIconModule` (`UIApplication.setAlternateIconName` / `getAlternateIconName`).
+- **Экран настроек ([settings/index.tsx](file:///Users/miko/MyProduction/AlanGo/ui/mobile/app/settings/index.tsx), [locales/{ru,en,kk}.ts](file:///Users/miko/MyProduction/AlanGo/ui/mobile/lib/locales/ru.ts))**: добавлен блок **«Иконка приложения»** для выбора «Тёмная (по умолчанию)» или «Светлая (дополнительная)» с безопасной обработкой для `Expo Go`.
+- **Нативная iOS-синхронизация (`expo prebuild --platform ios --clean` + `pod install`)**: применены конфиги Firebase Push (`RNFBApp`, `RNFBMessaging`, `GoogleService-Info.plist`), `withAlternateAppIcons`, `withUIScene` и билд `14`.
+
+### 📱 Подготовка сборки iOS/Android (версия `1.0.0`, билд `13` / `versionCode 2`) (2026-11-27)
+- [`ui/mobile/app.json`](file:///Users/miko/MyProduction/AlanGo/ui/mobile/app.json): `ios.buildNumber` `12` → `13`, `android.versionCode` `1` → `2` (`version`: `1.0.0`).
+- [`ui/mobile/ios/AlanGo/Info.plist`](file:///Users/miko/MyProduction/AlanGo/ui/mobile/ios/AlanGo/Info.plist): `CFBundleVersion` `12` → `13` (`CFBundleShortVersionString`: `1.0.0`).
+- [`ui/mobile/ios/AlanGo.xcodeproj/project.pbxproj`](file:///Users/miko/MyProduction/AlanGo/ui/mobile/ios/AlanGo.xcodeproj/project.pbxproj): `CURRENT_PROJECT_VERSION` `12` → `13` и `MARKETING_VERSION` `1.0` → `1.0.0` (Debug и Release).
+
 ### 🚀 Деплой бэкенда и Firebase Push на VPS (2026-11-27)
 - **Бэкап базы перед деплоем**: `/root/backups/alango/alango_backup_20261127_131706.sql.gz` (`pg_dump -U postgres alango`, проверен `gzip -t` и маркер `-- PostgreSQL database dump complete`).
 - **Выкатка и конфигурация**:

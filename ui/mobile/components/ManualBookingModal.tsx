@@ -22,6 +22,7 @@ import {
   Hall,
   HallAvailability,
   isoDate,
+  updateBookingPayment,
 } from "@/lib/sportRentData";
 import { getErrorMessage } from "@/lib/errorMessage";
 import { hapticSelection, hapticSuccess } from "@/lib/haptics";
@@ -59,6 +60,7 @@ export function ManualBookingModal({
   const [availability, setAvailability] = useState<HallAvailability | null>(null);
   const [slotStart, setSlotStart] = useState<string | null>(null);
   const [notes, setNotes] = useState("");
+  const [paymentMode, setPaymentMode] = useState<"none" | "prepay" | "full">("none");
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -107,7 +109,7 @@ export function ManualBookingModal({
     }
     setSaving(true);
     try {
-      const booking = await createHallBooking({
+      let booking = await createHallBooking({
         hallId: selectedHall.id,
         date: selectedDate,
         startTime: slotStart,
@@ -116,6 +118,19 @@ export function ManualBookingModal({
         clientPhone: clientPhone.trim(),
         notes: notes.trim(),
       });
+      const paidTarget =
+        paymentMode === "full"
+          ? booking.totalPrice
+          : paymentMode === "prepay"
+          ? Math.min(2000, booking.totalPrice)
+          : 0;
+      if (paidTarget > 0) {
+        try {
+          booking = await updateBookingPayment(booking, paidTarget);
+        } catch {
+          // Booking itself succeeded; owner can adjust payment in details if transient network error occurred
+        }
+      }
       hapticSuccess();
       onCreated(booking);
       onClose();
@@ -123,6 +138,7 @@ export function ManualBookingModal({
       setClientPhone("+7 ");
       setNotes("");
       setSlotStart(null);
+      setPaymentMode("none");
     } catch (err) {
       appAlert(t("manual.error"), getErrorMessage(err));
     } finally {
@@ -286,9 +302,40 @@ export function ManualBookingModal({
               placeholderTextColor={c.textMuted}
             />
             {availability ? (
-              <Text style={styles.priceNote}>
-                {t("manual.price", { price: formatNumber(availability.price), n: availability.durationMinutes })}
-              </Text>
+              <>
+                <Text style={styles.priceNote}>
+                  {t("manual.price", { price: formatNumber(availability.price), n: availability.durationMinutes })}
+                </Text>
+
+                <Text style={styles.sectionLabel}>{t("payment.actualPaid")}</Text>
+                <View style={[styles.chipsRow, { flexWrap: "wrap", marginBottom: 8 }]}>
+                  {(
+                    [
+                      { key: "none" as const, label: t("payment.notPaid") },
+                      ...(availability.price >= 2000
+                        ? [{ key: "prepay" as const, label: t("payment.prepay2000") }]
+                        : []),
+                      { key: "full" as const, label: t("payment.paidFull") },
+                    ] as const
+                  ).map((opt) => {
+                    const active = paymentMode === opt.key;
+                    return (
+                      <Pressable
+                        key={opt.key}
+                        style={[styles.dateChip, active && styles.dateChipActive]}
+                        onPress={() => {
+                          hapticSelection();
+                          setPaymentMode(opt.key);
+                        }}
+                      >
+                        <Text style={[styles.dateChipText, active && styles.dateChipTextActive]}>
+                          {opt.label}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </>
             ) : null}
             </Pressable>
           </ScrollView>

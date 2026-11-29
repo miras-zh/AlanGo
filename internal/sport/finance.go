@@ -6,6 +6,7 @@ import (
 	"errors"
 	"math"
 	"net/http"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -14,20 +15,39 @@ import (
 	"alango/internal/auth"
 
 	"github.com/gorilla/mux"
+	"gorm.io/gorm"
 )
 
 var (
 	ErrExpenseNotFound        = errors.New("расход не найден")
-	ErrInvalidExpenseCategory = errors.New("недопустимая категория расхода")
-	ErrInvalidExpenseTitle    = errors.New("укажите название расхода")
-	ErrInvalidExpenseAmount   = errors.New("сумма расхода должна быть больше 0")
+	ErrIncomeNotFound         = errors.New("доход не найден")
+	ErrCategoryNotFound       = errors.New("категория не найдена")
+	ErrCategoryExists         = errors.New("категория с таким названием уже существует")
+	ErrInvalidCategoryName    = errors.New("укажите название категории")
+	ErrInvalidCategoryScope   = errors.New("недопустимый тип категории")
+	ErrInvalidExpenseCategory = errors.New("недопустимая категория")
+	ErrInvalidExpenseTitle    = errors.New("укажите название операции")
+	ErrInvalidExpenseAmount   = errors.New("сумма должна быть больше 0")
 )
+
+type FinanceCategory struct {
+	ID        uint      `gorm:"primaryKey;autoIncrement" json:"id"`
+	ArenaID   uint      `gorm:"column:arena_id;not null" json:"arena_id"`
+	Name      string    `gorm:"column:name;type:varchar(64);not null" json:"name"`
+	Scope     string    `gorm:"column:scope;type:varchar(16);not null;default:'both'" json:"scope"`
+	Icon      string    `gorm:"column:icon;type:varchar(32);not null;default:'pricetag-outline'" json:"icon"`
+	CreatedBy *uint     `gorm:"column:created_by" json:"created_by,omitempty"`
+	CreatedAt time.Time `gorm:"column:created_at;default:now()" json:"created_at"`
+}
+
+func (FinanceCategory) TableName() string { return "arena_finance_categories" }
 
 type ArenaExpense struct {
 	ID          uint      `gorm:"primaryKey;autoIncrement" json:"id"`
 	ArenaID     uint      `gorm:"column:arena_id;not null" json:"arena_id"`
 	CreatedBy   *uint     `gorm:"column:created_by" json:"created_by,omitempty"`
-	Category    string    `gorm:"column:category;type:varchar(32);not null;default:'other'" json:"category"`
+	Category    string    `gorm:"column:category;type:varchar(64);not null;default:'other'" json:"category"`
+	CategoryID  *uint     `gorm:"column:category_id" json:"category_id,omitempty"`
 	Title       string    `gorm:"column:title;type:varchar(160);not null" json:"title"`
 	Amount      int       `gorm:"column:amount;not null" json:"amount"`
 	ExpenseDate string    `gorm:"column:expense_date;type:varchar(20);not null" json:"expense_date"`
@@ -38,12 +58,44 @@ type ArenaExpense struct {
 
 func (ArenaExpense) TableName() string { return "arena_expenses" }
 
+type ArenaIncome struct {
+	ID         uint      `gorm:"primaryKey;autoIncrement" json:"id"`
+	ArenaID    uint      `gorm:"column:arena_id;not null" json:"arena_id"`
+	CreatedBy  *uint     `gorm:"column:created_by" json:"created_by,omitempty"`
+	Category   string    `gorm:"column:category;type:varchar(64);not null;default:'other'" json:"category"`
+	CategoryID *uint     `gorm:"column:category_id" json:"category_id,omitempty"`
+	Title      string    `gorm:"column:title;type:varchar(160);not null" json:"title"`
+	Amount     int       `gorm:"column:amount;not null" json:"amount"`
+	IncomeDate string    `gorm:"column:income_date;type:varchar(20);not null" json:"income_date"`
+	Notes      string    `gorm:"column:notes;type:text;not null;default:''" json:"notes"`
+	CreatedAt  time.Time `gorm:"column:created_at;default:now()" json:"created_at"`
+	UpdatedAt  time.Time `gorm:"column:updated_at;default:now()" json:"updated_at"`
+}
+
+func (ArenaIncome) TableName() string { return "arena_incomes" }
+
+type CreateFinanceCategoryRequest struct {
+	Name  string `json:"name"`
+	Scope string `json:"scope"`
+	Icon  string `json:"icon"`
+}
+
 type CreateExpenseRequest struct {
 	Category    string `json:"category"`
+	CategoryID  *uint  `json:"category_id"`
 	Title       string `json:"title"`
 	Amount      int    `json:"amount"`
 	ExpenseDate string `json:"expense_date"`
 	Notes       string `json:"notes"`
+}
+
+type CreateIncomeRequest struct {
+	Category   string `json:"category"`
+	CategoryID *uint  `json:"category_id"`
+	Title      string `json:"title"`
+	Amount     int    `json:"amount"`
+	IncomeDate string `json:"income_date"`
+	Notes      string `json:"notes"`
 }
 
 type HallRevenueItem struct {
@@ -74,6 +126,8 @@ type FinanceTransactionItem struct {
 type FinanceReport struct {
 	Period                 string                   `json:"period"`
 	TotalRevenue           int                      `json:"total_revenue"`
+	BookingRevenue         int                      `json:"booking_revenue"`
+	ManualIncomeTotal      int                      `json:"manual_income_total"`
 	CollectedAmount        int                      `json:"collected_amount"`
 	UnpaidAmount           int                      `json:"unpaid_amount"`
 	TotalExpenses          int                      `json:"total_expenses"`
@@ -86,8 +140,19 @@ type FinanceReport struct {
 	GrowthPercent          *float64                 `json:"growth_percent"`
 	HallRevenues           []HallRevenueItem        `json:"hall_revenues"`
 	ExpenseCategories      []ExpenseCategoryItem    `json:"expense_categories"`
+	IncomeCategories       []ExpenseCategoryItem    `json:"income_categories"`
 	RecentTransactions     []FinanceTransactionItem `json:"recent_transactions"`
 	Expenses               []ArenaExpense           `json:"expenses"`
+	Incomes                []ArenaIncome            `json:"incomes"`
+	CustomCategories       []FinanceCategory        `json:"custom_categories"`
+}
+
+var builtinCategoryOrder = []string{
+	"rent", "salary", "utilities", "equipment", "marketing", "bar", "rental", "tournament", "other",
+}
+
+func validCategoryScope(scope string) bool {
+	return scope == "both" || scope == "income" || scope == "expense"
 }
 
 func validExpenseCategory(cat string) bool {
@@ -99,45 +164,167 @@ func validExpenseCategory(cat string) bool {
 	}
 }
 
-func (s *Service) CreateExpense(ctx context.Context, arenaID, userID uint, req CreateExpenseRequest) (*ArenaExpense, error) {
-	cat := strings.TrimSpace(req.Category)
-	if cat == "" {
-		cat = "other"
+func sanitizeFinanceCategoryLabel(raw string) string {
+	val := strings.TrimSpace(raw)
+	if val == "" {
+		return "other"
 	}
-	if !validExpenseCategory(cat) {
-		return nil, ErrInvalidExpenseCategory
+	if utf8.RuneCountInString(val) > 64 {
+		return string([]rune(val)[:64])
 	}
-	title := strings.TrimSpace(req.Title)
-	if title == "" {
-		return nil, ErrInvalidExpenseTitle
+	return val
+}
+
+func normalizeEntryFields(title, rawDate, notes string) (string, string, string, error) {
+	cleanTitle := strings.TrimSpace(title)
+	if cleanTitle == "" {
+		return "", "", "", ErrInvalidExpenseTitle
 	}
-	if utf8.RuneCountInString(title) > 160 {
-		title = string([]rune(title)[:160])
+	if utf8.RuneCountInString(cleanTitle) > 160 {
+		cleanTitle = string([]rune(cleanTitle)[:160])
 	}
-	if req.Amount <= 0 {
-		return nil, ErrInvalidExpenseAmount
-	}
-	dateStr := strings.TrimSpace(req.ExpenseDate)
+	dateStr := strings.TrimSpace(rawDate)
 	if dateStr == "" {
 		dateStr = time.Now().In(venueTZ).Format("2006-01-02")
 	}
 	day, err := parseDate(dateStr)
 	if err != nil {
+		return "", "", "", err
+	}
+	cleanNotes := strings.TrimSpace(notes)
+	if utf8.RuneCountInString(cleanNotes) > 1000 {
+		cleanNotes = string([]rune(cleanNotes)[:1000])
+	}
+	return cleanTitle, day.Format("2006-01-02"), cleanNotes, nil
+}
+
+func (s *Service) resolveCategoryForArena(ctx context.Context, arenaID uint, kind, rawCategory string, categoryID *uint) (string, *uint, error) {
+	if categoryID != nil && *categoryID > 0 {
+		var cat FinanceCategory
+		if err := s.db.WithContext(ctx).
+			Where("id = ? AND arena_id = ?", *categoryID, arenaID).
+			Take(&cat).Error; err != nil {
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				return "", nil, ErrCategoryNotFound
+			}
+			return "", nil, err
+		}
+		if cat.Scope != "both" && cat.Scope != kind {
+			return "", nil, ErrInvalidExpenseCategory
+		}
+		id := cat.ID
+		return cat.Name, &id, nil
+	}
+
+	label := sanitizeFinanceCategoryLabel(rawCategory)
+	if label != "other" {
+		var cat FinanceCategory
+		err := s.db.WithContext(ctx).
+			Where("arena_id = ? AND LOWER(TRIM(name)) = LOWER(?)", arenaID, label).
+			Take(&cat).Error
+		if err == nil {
+			id := cat.ID
+			return cat.Name, &id, nil
+		}
+	}
+	return label, nil, nil
+}
+
+func (s *Service) ListFinanceCategories(ctx context.Context, arenaID uint) ([]FinanceCategory, error) {
+	var cats []FinanceCategory
+	if err := s.db.WithContext(ctx).
+		Where("arena_id = ?", arenaID).
+		Order("id ASC").
+		Find(&cats).Error; err != nil {
 		return nil, err
 	}
-	notes := strings.TrimSpace(req.Notes)
-	if utf8.RuneCountInString(notes) > 1000 {
-		notes = string([]rune(notes)[:1000])
+	return cats, nil
+}
+
+func (s *Service) CreateFinanceCategory(ctx context.Context, arenaID, userID uint, req CreateFinanceCategoryRequest) (*FinanceCategory, error) {
+	name := strings.TrimSpace(req.Name)
+	if name == "" {
+		return nil, ErrInvalidCategoryName
+	}
+	if utf8.RuneCountInString(name) > 64 {
+		name = string([]rune(name)[:64])
+	}
+	scope := strings.TrimSpace(req.Scope)
+	if scope == "" {
+		scope = "both"
+	}
+	if !validCategoryScope(scope) {
+		return nil, ErrInvalidCategoryScope
+	}
+	icon := strings.TrimSpace(req.Icon)
+	if icon == "" {
+		icon = "pricetag-outline"
+	}
+	if utf8.RuneCountInString(icon) > 32 {
+		icon = string([]rune(icon)[:32])
+	}
+
+	var existing int64
+	if err := s.db.WithContext(ctx).
+		Model(&FinanceCategory{}).
+		Where("arena_id = ? AND LOWER(TRIM(name)) = LOWER(?)", arenaID, name).
+		Count(&existing).Error; err != nil {
+		return nil, err
+	}
+	if existing > 0 {
+		return nil, ErrCategoryExists
+	}
+
+	uid := userID
+	cat := FinanceCategory{
+		ArenaID:   arenaID,
+		Name:      name,
+		Scope:     scope,
+		Icon:      icon,
+		CreatedBy: &uid,
+		CreatedAt: time.Now(),
+	}
+	if err := s.db.WithContext(ctx).Create(&cat).Error; err != nil {
+		return nil, err
+	}
+	return &cat, nil
+}
+
+func (s *Service) DeleteFinanceCategory(ctx context.Context, arenaID, categoryID uint) error {
+	res := s.db.WithContext(ctx).
+		Where("id = ? AND arena_id = ?", categoryID, arenaID).
+		Delete(&FinanceCategory{})
+	if res.Error != nil {
+		return res.Error
+	}
+	if res.RowsAffected == 0 {
+		return ErrCategoryNotFound
+	}
+	return nil
+}
+
+func (s *Service) CreateExpense(ctx context.Context, arenaID, userID uint, req CreateExpenseRequest) (*ArenaExpense, error) {
+	if req.Amount <= 0 {
+		return nil, ErrInvalidExpenseAmount
+	}
+	title, dateStr, notes, err := normalizeEntryFields(req.Title, req.ExpenseDate, req.Notes)
+	if err != nil {
+		return nil, err
+	}
+	catName, catID, err := s.resolveCategoryForArena(ctx, arenaID, "expense", req.Category, req.CategoryID)
+	if err != nil {
+		return nil, err
 	}
 	uid := userID
 	now := time.Now()
 	exp := ArenaExpense{
 		ArenaID:     arenaID,
 		CreatedBy:   &uid,
-		Category:    cat,
+		Category:    catName,
+		CategoryID:  catID,
 		Title:       title,
 		Amount:      req.Amount,
-		ExpenseDate: day.Format("2006-01-02"),
+		ExpenseDate: dateStr,
 		Notes:       notes,
 		CreatedAt:   now,
 		UpdatedAt:   now,
@@ -155,6 +342,49 @@ func (s *Service) DeleteExpense(ctx context.Context, arenaID, expenseID uint) er
 	}
 	if res.RowsAffected == 0 {
 		return ErrExpenseNotFound
+	}
+	return nil
+}
+
+func (s *Service) CreateIncome(ctx context.Context, arenaID, userID uint, req CreateIncomeRequest) (*ArenaIncome, error) {
+	if req.Amount <= 0 {
+		return nil, ErrInvalidExpenseAmount
+	}
+	title, dateStr, notes, err := normalizeEntryFields(req.Title, req.IncomeDate, req.Notes)
+	if err != nil {
+		return nil, err
+	}
+	catName, catID, err := s.resolveCategoryForArena(ctx, arenaID, "income", req.Category, req.CategoryID)
+	if err != nil {
+		return nil, err
+	}
+	uid := userID
+	now := time.Now()
+	inc := ArenaIncome{
+		ArenaID:    arenaID,
+		CreatedBy:  &uid,
+		Category:   catName,
+		CategoryID: catID,
+		Title:      title,
+		Amount:     req.Amount,
+		IncomeDate: dateStr,
+		Notes:      notes,
+		CreatedAt:  now,
+		UpdatedAt:  now,
+	}
+	if err := s.db.WithContext(ctx).Create(&inc).Error; err != nil {
+		return nil, err
+	}
+	return &inc, nil
+}
+
+func (s *Service) DeleteIncome(ctx context.Context, arenaID, incomeID uint) error {
+	res := s.db.WithContext(ctx).Where("id = ? AND arena_id = ?", incomeID, arenaID).Delete(&ArenaIncome{})
+	if res.Error != nil {
+		return res.Error
+	}
+	if res.RowsAffected == 0 {
+		return ErrIncomeNotFound
 	}
 	return nil
 }
@@ -215,6 +445,46 @@ func (s *Service) availableScheduleHours(ctx context.Context, halls []Hall, from
 	return float64(totalMinutes) / 60.0
 }
 
+func aggregateCategories(entries []struct {
+	Category string
+	Amount   int
+}) (int, []ExpenseCategoryItem) {
+	total := 0
+	catMap := make(map[string]*ExpenseCategoryItem)
+	for _, e := range entries {
+		total += e.Amount
+		c, ok := catMap[e.Category]
+		if !ok {
+			c = &ExpenseCategoryItem{Category: e.Category}
+			catMap[e.Category] = c
+		}
+		c.Amount += e.Amount
+		c.Count++
+	}
+	list := make([]ExpenseCategoryItem, 0, len(catMap))
+	seen := make(map[string]struct{}, len(catMap))
+	for _, k := range builtinCategoryOrder {
+		if c, ok := catMap[k]; ok {
+			list = append(list, *c)
+			seen[k] = struct{}{}
+		}
+	}
+	var custom []ExpenseCategoryItem
+	for k, c := range catMap {
+		if _, ok := seen[k]; !ok {
+			custom = append(custom, *c)
+		}
+	}
+	sort.Slice(custom, func(i, j int) bool {
+		if custom[i].Amount != custom[j].Amount {
+			return custom[i].Amount > custom[j].Amount
+		}
+		return custom[i].Category < custom[j].Category
+	})
+	list = append(list, custom...)
+	return total, list
+}
+
 func (s *Service) GetFinanceReport(ctx context.Context, arenaID uint, period string) (*FinanceReport, error) {
 	normPeriod, from, to, prevFrom, days := periodBounds(period, time.Now().In(venueTZ))
 
@@ -244,6 +514,20 @@ func (s *Service) GetFinanceReport(ctx context.Context, arenaID uint, period str
 		return nil, err
 	}
 
+	iq := s.db.WithContext(ctx).Where("arena_id = ?", arenaID)
+	if normPeriod != "all" {
+		iq = iq.Where("income_date >= ? AND income_date < ?", from, to)
+	}
+	var incomes []ArenaIncome
+	if err := iq.Order("income_date DESC, id DESC").Find(&incomes).Error; err != nil {
+		return nil, err
+	}
+
+	customCats, err := s.ListFinanceCategories(ctx, arenaID)
+	if err != nil {
+		return nil, err
+	}
+
 	hallMap := make(map[uint]*HallRevenueItem, len(halls))
 	hallRevList := make([]HallRevenueItem, 0, len(halls))
 	for _, h := range halls {
@@ -257,14 +541,14 @@ func (s *Service) GetFinanceReport(ctx context.Context, arenaID uint, period str
 		hallMap[hallRevList[i].HallID] = &hallRevList[i]
 	}
 
-	totalRevenue := 0
-	collectedAmount := 0
+	bookingRevenue := 0
+	collectedBookings := 0
 	unpaidAmount := 0
 	totalMinutes := 0
 	recentTx := make([]FinanceTransactionItem, 0, 10)
 	for i, b := range bookings {
-		totalRevenue += b.TotalPrice
-		collectedAmount += b.PaidAmount
+		bookingRevenue += b.TotalPrice
+		collectedBookings += b.PaidAmount
 		if b.TotalPrice > b.PaidAmount {
 			unpaidAmount += b.TotalPrice - b.PaidAmount
 		}
@@ -290,30 +574,33 @@ func (s *Service) GetFinanceReport(ctx context.Context, arenaID uint, period str
 		hallRevList[i].HoursCount = math.Round(hallRevList[i].HoursCount*10) / 10
 	}
 
-	totalExpenses := 0
-	catMap := make(map[string]*ExpenseCategoryItem)
-	for _, e := range expenses {
-		totalExpenses += e.Amount
-		c, ok := catMap[e.Category]
-		if !ok {
-			c = &ExpenseCategoryItem{Category: e.Category}
-			catMap[e.Category] = c
-		}
-		c.Amount += e.Amount
-		c.Count++
+	expEntries := make([]struct {
+		Category string
+		Amount   int
+	}, len(expenses))
+	for i, e := range expenses {
+		expEntries[i].Category = e.Category
+		expEntries[i].Amount = e.Amount
 	}
-	catOrder := []string{"rent", "salary", "utilities", "equipment", "marketing", "other"}
-	catList := make([]ExpenseCategoryItem, 0, len(catMap))
-	for _, k := range catOrder {
-		if c, ok := catMap[k]; ok {
-			catList = append(catList, *c)
-		}
+	totalExpenses, expCatList := aggregateCategories(expEntries)
+
+	incEntries := make([]struct {
+		Category string
+		Amount   int
+	}, len(incomes))
+	for i, inc := range incomes {
+		incEntries[i].Category = inc.Category
+		incEntries[i].Amount = inc.Amount
 	}
+	manualIncomeTotal, incCatList := aggregateCategories(incEntries)
+
+	totalRevenue := bookingRevenue + manualIncomeTotal
+	collectedAmount := collectedBookings + manualIncomeTotal
 
 	hoursPlayed := math.Round((float64(totalMinutes)/60.0)*10) / 10
 	var avgCheck *int
 	if hoursPlayed > 0 {
-		v := int(math.Round(float64(totalRevenue) / hoursPlayed))
+		v := int(math.Round(float64(bookingRevenue) / hoursPlayed))
 		avgCheck = &v
 	}
 
@@ -328,11 +615,17 @@ func (s *Service) GetFinanceReport(ctx context.Context, arenaID uint, period str
 
 	var growthPct *float64
 	if normPeriod != "all" {
-		var prevRevenue int64
-		if err := s.db.WithContext(ctx).Table("bookings").
+		var prevBookingRev, prevManualRev int64
+		_ = s.db.WithContext(ctx).Table("bookings").
 			Select("COALESCE(SUM(total_price), 0)").
 			Where("arena_id = ? AND status IN ('confirmed', 'completed') AND booking_date >= ? AND booking_date < ?", arenaID, prevFrom, from).
-			Scan(&prevRevenue).Error; err == nil && prevRevenue > 0 {
+			Scan(&prevBookingRev).Error
+		_ = s.db.WithContext(ctx).Table("arena_incomes").
+			Select("COALESCE(SUM(amount), 0)").
+			Where("arena_id = ? AND income_date >= ? AND income_date < ?", arenaID, prevFrom, from).
+			Scan(&prevManualRev).Error
+		prevRevenue := prevBookingRev + prevManualRev
+		if prevRevenue > 0 {
 			pct := math.Round(((float64(totalRevenue)-float64(prevRevenue))/float64(prevRevenue))*1000) / 10
 			growthPct = &pct
 		}
@@ -341,6 +634,8 @@ func (s *Service) GetFinanceReport(ctx context.Context, arenaID uint, period str
 	return &FinanceReport{
 		Period:                 normPeriod,
 		TotalRevenue:           totalRevenue,
+		BookingRevenue:         bookingRevenue,
+		ManualIncomeTotal:      manualIncomeTotal,
 		CollectedAmount:        collectedAmount,
 		UnpaidAmount:           unpaidAmount,
 		TotalExpenses:          totalExpenses,
@@ -352,9 +647,12 @@ func (s *Service) GetFinanceReport(ctx context.Context, arenaID uint, period str
 		UtilizationRate:        utilRate,
 		GrowthPercent:          growthPct,
 		HallRevenues:           hallRevList,
-		ExpenseCategories:      catList,
+		ExpenseCategories:      expCatList,
+		IncomeCategories:       incCatList,
 		RecentTransactions:     recentTx,
 		Expenses:               expenses,
+		Incomes:                incomes,
+		CustomCategories:       customCats,
 	}, nil
 }
 
@@ -362,19 +660,27 @@ func (s *Service) GetFinanceReport(ctx context.Context, arenaID uint, period str
 // HTTP HANDLERS
 // ============================================================================
 
-func (h *Handler) GetOwnFinance(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) resolveOwnArenaOrError(w http.ResponseWriter, r *http.Request) (uint, uint, bool) {
 	userID, ok := auth.GetUserID(r)
 	if !ok {
 		http.Error(w, `{"error":"unauthorized"}`, http.StatusUnauthorized)
-		return
+		return 0, 0, false
 	}
 	arenaID, err := h.service.OwnArenaID(r.Context(), userID)
 	if err != nil {
 		if errors.Is(err, ErrNoOwnArena) {
 			http.Error(w, `{"error":"no business arena for this account"}`, http.StatusNotFound)
-			return
+			return 0, 0, false
 		}
 		http.Error(w, `{"error":"failed to resolve arena"}`, http.StatusInternalServerError)
+		return 0, 0, false
+	}
+	return userID, arenaID, true
+}
+
+func (h *Handler) GetOwnFinance(w http.ResponseWriter, r *http.Request) {
+	_, arenaID, ok := h.resolveOwnArenaOrError(w, r)
+	if !ok {
 		return
 	}
 	period := strings.TrimSpace(r.URL.Query().Get("period"))
@@ -387,15 +693,68 @@ func (h *Handler) GetOwnFinance(w http.ResponseWriter, r *http.Request) {
 	_ = json.NewEncoder(w).Encode(report)
 }
 
-func (h *Handler) CreateOwnExpense(w http.ResponseWriter, r *http.Request) {
-	userID, ok := auth.GetUserID(r)
+func (h *Handler) ListOwnFinanceCategories(w http.ResponseWriter, r *http.Request) {
+	_, arenaID, ok := h.resolveOwnArenaOrError(w, r)
 	if !ok {
-		http.Error(w, `{"error":"unauthorized"}`, http.StatusUnauthorized)
 		return
 	}
-	arenaID, err := h.service.OwnArenaID(r.Context(), userID)
+	cats, err := h.service.ListFinanceCategories(r.Context(), arenaID)
 	if err != nil {
-		http.Error(w, `{"error":"arena not found"}`, http.StatusNotFound)
+		http.Error(w, `{"error":"failed to load categories"}`, http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(map[string]any{"categories": cats})
+}
+
+func (h *Handler) CreateOwnFinanceCategory(w http.ResponseWriter, r *http.Request) {
+	userID, arenaID, ok := h.resolveOwnArenaOrError(w, r)
+	if !ok {
+		return
+	}
+	var req CreateFinanceCategoryRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		http.Error(w, `{"error":"invalid request body"}`, http.StatusBadRequest)
+		return
+	}
+	cat, err := h.service.CreateFinanceCategory(r.Context(), arenaID, userID, req)
+	if err != nil {
+		status := http.StatusBadRequest
+		if errors.Is(err, ErrCategoryExists) {
+			status = http.StatusConflict
+		}
+		http.Error(w, `{"error":"`+err.Error()+`"}`, status)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusCreated)
+	_ = json.NewEncoder(w).Encode(map[string]any{"category": cat})
+}
+
+func (h *Handler) DeleteOwnFinanceCategory(w http.ResponseWriter, r *http.Request) {
+	_, arenaID, ok := h.resolveOwnArenaOrError(w, r)
+	if !ok {
+		return
+	}
+	catID, err := strconv.ParseUint(mux.Vars(r)["id"], 10, 64)
+	if err != nil {
+		http.Error(w, `{"error":"invalid category id"}`, http.StatusBadRequest)
+		return
+	}
+	if err := h.service.DeleteFinanceCategory(r.Context(), arenaID, uint(catID)); err != nil {
+		if errors.Is(err, ErrCategoryNotFound) {
+			http.Error(w, `{"error":"`+err.Error()+`"}`, http.StatusNotFound)
+			return
+		}
+		http.Error(w, `{"error":"failed to delete category"}`, http.StatusInternalServerError)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (h *Handler) CreateOwnExpense(w http.ResponseWriter, r *http.Request) {
+	userID, arenaID, ok := h.resolveOwnArenaOrError(w, r)
+	if !ok {
 		return
 	}
 	var req CreateExpenseRequest
@@ -414,14 +773,8 @@ func (h *Handler) CreateOwnExpense(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) DeleteOwnExpense(w http.ResponseWriter, r *http.Request) {
-	userID, ok := auth.GetUserID(r)
+	_, arenaID, ok := h.resolveOwnArenaOrError(w, r)
 	if !ok {
-		http.Error(w, `{"error":"unauthorized"}`, http.StatusUnauthorized)
-		return
-	}
-	arenaID, err := h.service.OwnArenaID(r.Context(), userID)
-	if err != nil {
-		http.Error(w, `{"error":"arena not found"}`, http.StatusNotFound)
 		return
 	}
 	expID, err := strconv.ParseUint(mux.Vars(r)["id"], 10, 64)
@@ -435,6 +788,47 @@ func (h *Handler) DeleteOwnExpense(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		http.Error(w, `{"error":"failed to delete expense"}`, http.StatusInternalServerError)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (h *Handler) CreateOwnIncome(w http.ResponseWriter, r *http.Request) {
+	userID, arenaID, ok := h.resolveOwnArenaOrError(w, r)
+	if !ok {
+		return
+	}
+	var req CreateIncomeRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		http.Error(w, `{"error":"invalid request body"}`, http.StatusBadRequest)
+		return
+	}
+	inc, err := h.service.CreateIncome(r.Context(), arenaID, userID, req)
+	if err != nil {
+		http.Error(w, `{"error":"`+err.Error()+`"}`, http.StatusBadRequest)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusCreated)
+	_ = json.NewEncoder(w).Encode(map[string]any{"income": inc})
+}
+
+func (h *Handler) DeleteOwnIncome(w http.ResponseWriter, r *http.Request) {
+	_, arenaID, ok := h.resolveOwnArenaOrError(w, r)
+	if !ok {
+		return
+	}
+	incID, err := strconv.ParseUint(mux.Vars(r)["id"], 10, 64)
+	if err != nil {
+		http.Error(w, `{"error":"invalid income id"}`, http.StatusBadRequest)
+		return
+	}
+	if err := h.service.DeleteIncome(r.Context(), arenaID, uint(incID)); err != nil {
+		if errors.Is(err, ErrIncomeNotFound) {
+			http.Error(w, `{"error":"`+err.Error()+`"}`, http.StatusNotFound)
+			return
+		}
+		http.Error(w, `{"error":"failed to delete income"}`, http.StatusInternalServerError)
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)

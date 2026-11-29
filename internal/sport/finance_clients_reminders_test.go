@@ -37,3 +37,35 @@ func TestPeriodBoundsAndExpenseCategory(t *testing.T) {
 		t.Fatalf("unexpected fallback bounds: norm=%s days=%d", norm, days)
 	}
 }
+
+func TestFinanceCategoryHelpersAndAggregation(t *testing.T) {
+	if !validCategoryScope("both") || !validCategoryScope("income") || !validCategoryScope("expense") || validCategoryScope("bad") {
+		t.Fatal("category scope validation mismatch")
+	}
+	if got := sanitizeFinanceCategoryLabel("  "); got != "other" {
+		t.Fatalf("expected 'other' fallback, got %q", got)
+	}
+	if got := sanitizeFinanceCategoryLabel(" Бар и напитки "); got != "Бар и напитки" {
+		t.Fatalf("unexpected sanitized label %q", got)
+	}
+	title, dateStr, notes, err := normalizeEntryFields("  Продажа воды ", "2026-11-29", "  наличные ")
+	if err != nil || title != "Продажа воды" || dateStr != "2026-11-29" || notes != "наличные" {
+		t.Fatalf("normalizeEntryFields unexpected: %q %q %q %v", title, dateStr, notes, err)
+	}
+
+	total, cats := aggregateCategories([]struct {
+		Category string
+		Amount   int
+	}{
+		{Category: "Бар", Amount: 12000},
+		{Category: "rent", Amount: 50000},
+		{Category: "Бар", Amount: 8000},
+		{Category: "Турнир", Amount: 35000},
+	})
+	if total != 105000 {
+		t.Fatalf("expected total 105000, got %d", total)
+	}
+	if len(cats) != 3 || cats[0].Category != "rent" || cats[1].Category != "Турнир" || cats[2].Category != "Бар" || cats[2].Amount != 20000 || cats[2].Count != 2 {
+		t.Fatalf("unexpected category aggregation: %+v", cats)
+	}
+}
