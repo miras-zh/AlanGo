@@ -160,11 +160,8 @@ export async function loginWithGoogle(idToken: string): Promise<any> {
 }
 
 export async function deleteAccountApi(): Promise<void> {
-  try {
-    await api.delete("/api/profile");
-  } finally {
-    await clearSession();
-  }
+  await api.delete("/api/profile");
+  await clearSession();
 }
 
 export function passwordStrengthError(password: string): string | null {

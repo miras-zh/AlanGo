@@ -7,6 +7,7 @@ import { useGoogleSignIn } from "@/lib/googleAuth";
 import { hapticSelection, hapticSuccess } from "@/lib/haptics";
 import { radii, spacing, typography } from "@/constants/theme";
 
+import { useAppTheme } from "@/theme/ThemeProvider";
 import { usePalette, useThemedStyles, type Palette } from "@/theme/palette";
 import { useT } from "@/lib/i18n";
 
@@ -20,6 +21,7 @@ type Props = {
 export function SocialAuthButtons({ mode = "signin" }: Props) {
   const t = useT();
   const c = usePalette();
+  const { isDark } = useAppTheme();
   const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const apple = useAppleSignIn();
@@ -73,7 +75,11 @@ export function SocialAuthButtons({ mode = "signin" }: Props) {
                 ? AppleAuthentication.AppleAuthenticationButtonType.SIGN_UP
                 : AppleAuthentication.AppleAuthenticationButtonType.SIGN_IN
             }
-            buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.WHITE}
+            buttonStyle={
+              isDark
+                ? AppleAuthentication.AppleAuthenticationButtonStyle.WHITE
+                : AppleAuthentication.AppleAuthenticationButtonStyle.BLACK
+            }
             cornerRadius={radii.button}
             style={styles.button}
             onPress={handleApple}

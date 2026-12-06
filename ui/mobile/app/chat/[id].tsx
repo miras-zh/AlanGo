@@ -41,6 +41,7 @@ export default function ChatScreen() {
     id: string;
     name?: string;
     avatar?: string;
+    phone?: string;
   }>();
 
   const chatId = params.id || "1";
@@ -72,6 +73,13 @@ export default function ChatScreen() {
     return () => unsubscribe();
   }, [loadData]);
 
+  const contactPhone = (dialog?.clientPhone || params.phone || "").trim();
+  const arenaTitle = dialog?.arenaTitle || params.name || t("chat.arenaTitleFallback");
+  const arenaAvatar =
+    dialog?.arenaAvatar ||
+    params.avatar ||
+    "https://images.unsplash.com/photo-1574629810360-7efbbe195018?w=300";
+
   const handleSend = async (textToSend?: string) => {
     const text = (textToSend || inputText).trim();
     if (!text) return;
@@ -80,7 +88,18 @@ export default function ChatScreen() {
     setInputText("");
 
     // 1. Send client message
-    const clientMsg = await sendChatMessage(chatId, text, "client", t("chat.you"));
+    const clientMsg = await sendChatMessage(
+      chatId,
+      text,
+      "client",
+      t("chat.you"),
+      undefined,
+      {
+        arenaTitle,
+        arenaAvatar,
+        phone: contactPhone,
+      }
+    );
     setMessages((prev) => [...prev, clientMsg]);
 
     setTimeout(() => {
@@ -116,18 +135,12 @@ export default function ChatScreen() {
   };
 
   const handleCall = () => {
+    if (!contactPhone) return;
     hapticSelection();
-    const phone = dialog?.clientPhone || "+77011234567";
-    Linking.openURL(`tel:${phone.replace(/[^\d+]/g, "")}`).catch(() => {
-      appAlert(t("chat.call"), t("chat.arenaPhone", { phone }));
+    Linking.openURL(`tel:${contactPhone.replace(/[^\d+]/g, "")}`).catch(() => {
+      appAlert(t("chat.call"), t("chat.arenaPhone", { phone: contactPhone }));
     });
   };
-
-  const arenaTitle = dialog?.arenaTitle || params.name || t("chat.arenaTitleFallback");
-  const arenaAvatar =
-    dialog?.arenaAvatar ||
-    params.avatar ||
-    "https://images.unsplash.com/photo-1574629810360-7efbbe195018?w=300";
 
   return (
     <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
@@ -161,9 +174,11 @@ export default function ChatScreen() {
           </View>
         </View>
 
-        <Pressable style={styles.callBtn} onPress={handleCall} hitSlop={10}>
-          <Ionicons name="call" size={18} color={c.primary} />
-        </Pressable>
+        {contactPhone ? (
+          <Pressable style={styles.callBtn} onPress={handleCall} hitSlop={10}>
+            <Ionicons name="call" size={18} color={c.primary} />
+          </Pressable>
+        ) : null}
       </View>
 
       <KeyboardAvoidingView

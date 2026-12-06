@@ -41,6 +41,7 @@ const CACHE_KEYS = [
   "sportrent.halls.v1",
   "sportrent.bookings.v1",
   "alango_chat_dialogs_v1",
+  "alango_chat_dialogs_v2",
 ];
 const SCHEDULES_PREFIX = "sportrent.schedules.v1";
 
@@ -289,6 +290,15 @@ export default function SettingsScreen() {
           {hasRealSession() ? (
             <>
               <Row
+                icon="person-circle-outline"
+                title={t("prefs.account")}
+                subtitle={t("prefs.accountDesc")}
+                onPress={() => {
+                  hapticSelection();
+                  router.push("/settings/account");
+                }}
+              />
+              <Row
                 icon="megaphone-outline"
                 title={t("settings.broadcastOptIn")}
                 subtitle={t("settings.broadcastOptInDesc")}
@@ -302,22 +312,8 @@ export default function SettingsScreen() {
                   />
                 }
               />
-              <Row
-                icon="paper-plane-outline"
-                title={t("settings.pushTest")}
-                subtitle={t("settings.pushTestDesc")}
-                value={testingPush ? "..." : t("settings.pushTestAction")}
-                onPress={handleTestPush}
-              />
             </>
           ) : null}
-          <Row
-            icon="calendar-outline"
-            title={t("settings.calendar")}
-            subtitle={t("settings.calendarDesc")}
-            value={t("settings.soon")}
-            disabled
-          />
           <Row
             icon="phone-portrait-outline"
             title={t("settings.haptics")}
@@ -403,6 +399,13 @@ export default function SettingsScreen() {
                 title={t("settings.adminBroadcast")}
                 subtitle={t("settings.adminBroadcastDesc")}
                 onPress={openAdminBroadcast}
+              />
+              <Row
+                icon="paper-plane-outline"
+                title={t("settings.pushTest")}
+                subtitle={t("settings.pushTestDesc")}
+                value={testingPush ? "..." : t("settings.pushTestAction")}
+                onPress={handleTestPush}
                 last
               />
             </View>

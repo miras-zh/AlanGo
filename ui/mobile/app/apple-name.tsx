@@ -8,10 +8,13 @@ import {
   StyleSheet,
   Text,
   TextInput,
+  View,
 } from "react-native";
 import { appAlert } from "@/lib/alert";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { Ionicons } from "@expo/vector-icons";
+import { hapticSelection } from "@/lib/haptics";
 import { updateMyProfile } from "@/lib/user";
 import { loginWithApple } from "@/lib/registration";
 import { getErrorMessage } from "@/lib/errorMessage";
@@ -59,8 +62,26 @@ export default function AppleNameScreen() {
     }
   };
 
+  const handleBack = () => {
+    hapticSelection();
+    if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace("/login");
+    }
+  };
+
   return (
     <SafeAreaView style={styles.container}>
+      <View style={styles.topBar}>
+        <Pressable
+          onPress={handleBack}
+          style={styles.backBtn}
+          hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+        >
+          <Ionicons name="chevron-back" size={24} color={c.textPrimary} />
+        </Pressable>
+      </View>
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
@@ -97,6 +118,20 @@ export default function AppleNameScreen() {
 const createStyles = (c: Palette) =>
   StyleSheet.create({
   container: { flex: 1, backgroundColor: c.background },
+  topBar: {
+    paddingHorizontal: 20,
+    paddingTop: 8,
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  backBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: c.surface,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   scrollContent: { flexGrow: 1, justifyContent: "center" },
   content: { padding: 24, gap: 14 },
   title: { fontSize: 24, fontWeight: "800", color: c.textPrimary },

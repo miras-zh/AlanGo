@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import {
   Image,
+  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -325,24 +326,26 @@ export default function BusinessDashboardScreen() {
             <Ionicons name="chevron-forward" size={18} color={c.textMuted} />
           </Pressable>
 
-          <Pressable
-            style={styles.actionCard}
-            onPress={() => {
-              hapticSelection();
-              router.push("/business/subscription");
-            }}
-          >
-            <View style={styles.actionIconBox}>
-              <Ionicons name="ribbon" size={24} color={c.primary} />
-            </View>
-            <View style={styles.actionInfo}>
-              <Text style={styles.actionTitle}>{t("bizHome.subscription")}</Text>
-              <Text style={styles.actionSubtitle}>
-                {t("bizHome.subscriptionText")}
-              </Text>
-            </View>
-            <Ionicons name="chevron-forward" size={18} color={c.textMuted} />
-          </Pressable>
+          {Platform.OS !== "ios" ? (
+            <Pressable
+              style={styles.actionCard}
+              onPress={() => {
+                hapticSelection();
+                router.push("/business/subscription");
+              }}
+            >
+              <View style={styles.actionIconBox}>
+                <Ionicons name="ribbon" size={24} color={c.primary} />
+              </View>
+              <View style={styles.actionInfo}>
+                <Text style={styles.actionTitle}>{t("bizHome.subscription")}</Text>
+                <Text style={styles.actionSubtitle}>
+                  {t("bizHome.subscriptionText")}
+                </Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={c.textMuted} />
+            </Pressable>
+          ) : null}
         </View>
 
         {/* Quick Management Shortcuts */}

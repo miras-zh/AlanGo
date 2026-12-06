@@ -229,7 +229,7 @@ export default function BusinessStaffScreen() {
                     ]}
                   >
                     <Text style={[styles.roleBadgeText, { color: roleMeta.color }]}>
-                      {roleMeta.label}
+                      {t(roleMeta.label)}
                     </Text>
                   </View>
                 </View>

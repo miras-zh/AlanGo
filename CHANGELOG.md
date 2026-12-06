@@ -9,6 +9,27 @@
 
 ## [Unreleased]
 
+### 🛡️ Подготовка к первому ревью в App Store (Guideline 2.1, 3.1.1, 4.8, 5.1.1, 5.1.2) (2026-12-06)
+- **Удаление аккаунта и навигация ([registration.ts](file:///Users/miko/MyProduction/AlanGo/ui/mobile/lib/registration.ts), [settings/index.tsx](file:///Users/miko/MyProduction/AlanGo/ui/mobile/app/settings/index.tsx), [business/(cabinet)/profile.tsx](file:///Users/miko/MyProduction/AlanGo/ui/mobile/app/business/(cabinet)/profile.tsx))**:
+  - В `deleteAccountApi` перенесён `clearSession()` из `finally` в успешную ветку после `DELETE /api/profile`, чтобы ошибка удаления не разлогинивала пользователя с неудалённым аккаунтом.
+  - В «Настройках» и в профиле бизнес-кабинета добавлены переходы в «Аккаунт» (`/settings/account`) и «Настройки» (`/settings`), чтобы удаление аккаунта и политика были доступны из любого режима, а из бизнес-профиля убраны фейковые fallback-значения `+7 (701) 111-22-33` и `dev.arena1`.
+- **Sign in with Apple ([SocialAuthButtons.tsx](file:///Users/miko/MyProduction/AlanGo/ui/mobile/components/SocialAuthButtons.tsx), [apple-name.tsx](file:///Users/miko/MyProduction/AlanGo/ui/mobile/app/apple-name.tsx))**:
+  - Стиль нативной кнопки Apple адаптирован под тему (`BLACK` в светлой, `WHITE` в тёмной) по требованиям Apple HIG; на `apple-name.tsx` добавлена кнопка возврата.
+- **Защита от отклонения по IAP 3.1.1 ([business/(cabinet)/index.tsx](file:///Users/miko/MyProduction/AlanGo/ui/mobile/app/business/(cabinet)/index.tsx))**:
+  - На iOS скрыта карточка перехода в экран платных бизнес-тарифов `/business/subscription` до интеграции StoreKit / In-App Purchase.
+- **Уборка заглушек «Скоро», отладочных кнопок и фейковых демо-данных ([settings/index.tsx](file:///Users/miko/MyProduction/AlanGo/ui/mobile/app/settings/index.tsx), [events.tsx](file:///Users/miko/MyProduction/AlanGo/ui/mobile/app/(tabs)/events.tsx), [chatData.ts](file:///Users/miko/MyProduction/AlanGo/ui/mobile/lib/chatData.ts), [chat/[id].tsx](file:///Users/miko/MyProduction/AlanGo/ui/mobile/app/chat/[id].tsx), [arena/[id].tsx](file:///Users/miko/MyProduction/AlanGo/ui/mobile/app/arena/[id].tsx), [notifications.tsx](file:///Users/miko/MyProduction/AlanGo/ui/mobile/app/(tabs)/notifications.tsx), [business/staff.tsx](file:///Users/miko/MyProduction/AlanGo/ui/mobile/app/business/staff.tsx))**:
+  - Удалена заглушка «Календарь — Скоро», кнопка «Проверить системный Push» перенесена в секцию администратора (`isAdmin`).
+  - В «Событиях» удалена незавершённая подвкладка «Популярные — скоро».
+  - В чатах убраны предзаполненные демо-диалоги («Мирас Жумабай / Nomad AI Бот») и хардкод телефона `+77011234567`; реальные диалоги создаются при первом сообщении, а телефон берётся из карточки арены.
+  - В `business/staff.tsx` исправлен рендер сырого i18n-ключа `{roleMeta.label}` → `{t(roleMeta.label)}`.
+- **Нативные iOS-конфиги и Privacy Manifest ([app.json](file:///Users/miko/MyProduction/AlanGo/ui/mobile/app.json), [Info.plist](file:///Users/miko/MyProduction/AlanGo/ui/mobile/ios/AlanGo/Info.plist), [project.pbxproj](file:///Users/miko/MyProduction/AlanGo/ui/mobile/ios/AlanGo.xcodeproj/project.pbxproj), [PrivacyInfo.xcprivacy](file:///Users/miko/MyProduction/AlanGo/ui/mobile/ios/AlanGo/PrivacyInfo.xcprivacy))**:
+  - Отключена поддержка iPad на первый релиз (`supportsTablet: false`, `TARGETED_DEVICE_FAMILY = 1`).
+  - Удалены шаблонные `NSLocationAlwaysAndWhenInUseUsageDescription`, `NSLocationAlwaysUsageDescription` и неиспользуемый `NSMotionUsageDescription`.
+  - В `PrivacyInfo.xcprivacy` заполнены категории собираемых данных (`Name`, `EmailAddress`, `PhoneNumber`, `CoarseLocation`, `PhotosorVideos`, `UserID`, `ProductInteraction`, без трекинга).
+- **Контакты, официальный лендинг, Политика и Условия ([ui/mobile/lib/site.ts](file:///Users/miko/MyProduction/AlanGo/ui/mobile/lib/site.ts), [ui/web/src/lib/site.ts](file:///Users/miko/MyProduction/AlanGo/ui/web/src/lib/site.ts), [ui/web/src/app/page.tsx](file:///Users/miko/MyProduction/AlanGo/ui/web/src/app/page.tsx), [ui/web/src/app/privacy/page.tsx](file:///Users/miko/MyProduction/AlanGo/ui/web/src/app/privacy/page.tsx), [ui/web/src/app/terms/page.tsx](file:///Users/miko/MyProduction/AlanGo/ui/web/src/app/terms/page.tsx), [docker/docker-compose.server.yaml](file:///Users/miko/MyProduction/AlanGo/docker/docker-compose.server.yaml))**:
+  - Унифицирован `SUPPORT_EMAIL` (`support@alango.app`), удалены заглушки `https://t.me/support` и `Fast, clean mobile & web starter`.
+  - Заменён шаблонный лендинг на официальную страницу AlanGo, расширены Политика конфиденциальности и Условия использования под требования App Store Review; в `docker-compose.server.yaml` добавлен сервис `web`.
+
 ### 📱 Подготовка сборки iOS для TestFlight (версия `1.0.0`, билд `15`) (2026-11-29)
 - [`ui/mobile/app.json`](file:///Users/miko/MyProduction/AlanGo/ui/mobile/app.json): `ios.buildNumber` `14` → `15` (`version`: `1.0.0`).
 - [`ui/mobile/ios/AlanGo/Info.plist`](file:///Users/miko/MyProduction/AlanGo/ui/mobile/ios/AlanGo/Info.plist): `CFBundleVersion` `14` → `15` (`CFBundleShortVersionString`: `1.0.0`).

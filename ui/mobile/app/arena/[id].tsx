@@ -193,6 +193,7 @@ export default function ArenaDetailScreen() {
                   id: String(arena.id),
                   name: arena.title,
                   avatar: arena.logoUrl || arena.imageUrl,
+                  phone: arena.phone || "",
                 },
               });
             }}

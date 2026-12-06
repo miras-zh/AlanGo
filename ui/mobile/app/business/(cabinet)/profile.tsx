@@ -34,7 +34,7 @@ import { AvatarCropModal } from "@/components/AvatarCropModal";
 import { radii, spacing } from "@/constants/theme";
 import { getErrorMessage } from "@/lib/errorMessage";
 import { pickErrorTitle, pickImageAsJpeg, type PickedPhoto } from "@/lib/pickImage";
-import { getSessionUser } from "@/lib/auth";
+import { getSessionUser, hasRealSession } from "@/lib/auth";
 import { logoutCurrentSession } from "@/lib/registration";
 import {
   Arena,
@@ -511,7 +511,7 @@ export default function BusinessProfileScreen() {
           <View style={styles.infoTile}>
             <Ionicons name="call-outline" size={18} color={c.primary} />
             <Text style={styles.infoTileLabel}>{t("bizProfile.adminPhone")}</Text>
-            <Text style={styles.infoTileValue}>{arena?.phone || "+7 (701) 111-22-33"}</Text>
+            <Text style={styles.infoTileValue}>{arena?.phone || "—"}</Text>
           </View>
 
           <Pressable
@@ -557,7 +557,7 @@ export default function BusinessProfileScreen() {
           <View style={styles.infoTile}>
             <Ionicons name="mail-outline" size={18} color={c.primary} />
             <Text style={styles.infoTileLabel}>{t("bizProfile.ownerLogin")}</Text>
-            <Text style={styles.infoTileValue}>{user?.email || "dev.arena1"}</Text>
+            <Text style={styles.infoTileValue}>{user?.email || "—"}</Text>
           </View>
 
           <View style={styles.infoTile}>
@@ -593,6 +593,44 @@ export default function BusinessProfileScreen() {
         {/* Business account management (real accounts) */}
         <Text style={[styles.sectionTitle, { marginTop: 20 }]}>{t("bizProfile.account")}</Text>
         <BusinessAccountCard />
+        <View style={styles.accountLinksCard}>
+          {hasRealSession() ? (
+            <Pressable
+              testID="biz-account-settings-btn"
+              style={({ pressed }) => [styles.accountLinkRow, styles.accountLinkDivider, pressed && { opacity: 0.7 }]}
+              onPress={() => {
+                hapticSelection();
+                router.push("/settings/account");
+              }}
+            >
+              <View style={styles.accountLinkIcon}>
+                <Ionicons name="person-circle-outline" size={20} color={c.primary} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.switchBtnTitle}>{t("prefs.account")}</Text>
+                <Text style={styles.switchBtnSub}>{t("prefs.accountDesc")}</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={c.textSecondary} />
+            </Pressable>
+          ) : null}
+          <Pressable
+            testID="biz-settings-btn"
+            style={({ pressed }) => [styles.accountLinkRow, pressed && { opacity: 0.7 }]}
+            onPress={() => {
+              hapticSelection();
+              router.push("/settings");
+            }}
+          >
+            <View style={styles.accountLinkIcon}>
+              <Ionicons name="settings-outline" size={20} color={c.primary} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.switchBtnTitle}>{t("settings.title")}</Text>
+              <Text style={styles.switchBtnSub}>{t("settings.privacy")}</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={c.textSecondary} />
+          </Pressable>
+        </View>
         <Pressable
           testID="biz-as-client-btn"
           style={[styles.switchBtn, styles.switchBtnClient]}
@@ -1221,6 +1259,32 @@ const createStyles = (c: Palette) =>
   featureText: {
     fontSize: 12,
     color: c.textSecondary,
+  },
+  accountLinksCard: {
+    backgroundColor: c.surface,
+    borderRadius: radii.card,
+    borderWidth: 1,
+    borderColor: c.border,
+    paddingHorizontal: spacing.lg,
+    marginBottom: spacing.card,
+  },
+  accountLinkRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.md,
+    paddingVertical: spacing.md,
+  },
+  accountLinkDivider: {
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: c.border,
+  },
+  accountLinkIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: c.surfaceElevated,
   },
   switchBtn: {
     flexDirection: "row",

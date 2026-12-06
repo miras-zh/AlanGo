@@ -36,11 +36,10 @@ import { EventCard } from "@/components/EventCard";
 import { EventsFilterModal } from "@/components/EventsFilterModal";
 import { usePalette, useThemedStyles, type Palette } from "@/theme/palette";
 
-type ListTab = "upcoming" | "popular" | "mine";
+type ListTab = "upcoming" | "mine";
 
 const LIST_TABS: { id: ListTab; label: MessageKey }[] = [
   { id: "upcoming", label: "events.tabUpcoming" },
-  { id: "popular", label: "events.tabPopular" },
   { id: "mine", label: "events.tabMine" },
 ];
 
@@ -88,7 +87,6 @@ export default function EventsScreen() {
   );
 
   const visible = useMemo(() => {
-    if (tab === "popular") return [];
     const list = filterEvents(events, { filters, query, t });
     return tab === "mine" ? list.filter((e) => registered.includes(e.id)) : list;
   }, [tab, events, filters, query, t, registered]);
@@ -158,11 +156,10 @@ export default function EventsScreen() {
 
   const empty = (() => {
     if (loadError) return { icon: "cloud-offline-outline" as const, title: t("catalog.errorTitle"), text: t("catalog.errorText") };
-    if (tab === "popular") return { icon: "flame-outline" as const, title: t("events.popularSoon"), text: t("events.popularSoonText") };
     if (tab === "mine") return { icon: "ticket-outline" as const, title: t("events.mineEmpty"), text: t("events.mineEmptyText") };
     return { icon: "trophy-outline" as const, title: t("events.notFound"), text: t("events.notFoundText") };
   })();
-  const canReset = !loadError && tab !== "popular" && (filtersActive || query.length > 0);
+  const canReset = !loadError && (filtersActive || query.length > 0);
 
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>

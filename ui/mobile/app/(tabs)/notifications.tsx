@@ -104,6 +104,7 @@ export default function NotificationsScreen() {
         id: d.id,
         name: d.arenaTitle,
         avatar: d.arenaAvatar,
+        phone: d.clientPhone || "",
       },
     });
   };

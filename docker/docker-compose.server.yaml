@@ -77,6 +77,25 @@ services:
       - alango_internal
       - vison_network
 
+  web:
+    build:
+      context: ../ui
+      dockerfile: ../docker/web/Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-https://alango.78.140.223.90.sslip.io/api}
+    container_name: alango-web
+    restart: unless-stopped
+    environment:
+      NEXT_PUBLIC_SITE_NAME: ${SITE_NAME:-AlanGo}
+      NEXT_PUBLIC_SUPPORT_EMAIL: ${SUPPORT_EMAIL:-support@alango.app}
+    ports:
+      - "127.0.0.1:3002:3000"
+    depends_on:
+      - app
+    networks:
+      - alango_internal
+      - vison_network
+
   db-backup:
     image: prodrigestivill/postgres-backup-local:15
     container_name: alango-db-backup
