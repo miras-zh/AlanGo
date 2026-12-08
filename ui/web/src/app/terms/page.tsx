@@ -117,6 +117,9 @@ export default function TermsPage() {
         <Link href="/" className="hover:underline">
           Главная
         </Link>
+        <Link href="/support" className="hover:underline">
+          Поддержка
+        </Link>
         <Link href="/privacy" className="hover:underline">
           Политика конфиденциальности
         </Link>

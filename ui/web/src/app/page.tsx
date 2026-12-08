@@ -189,6 +189,9 @@ export default function HomePage() {
             © {new Date().getFullYear()} {SITE_NAME}. Все права защищены.
           </span>
           <div className="flex flex-wrap gap-5">
+            <Link href="/support" className="hover:underline">
+              Поддержка (Support)
+            </Link>
             <Link href="/privacy" className="hover:underline">
               Политика конфиденциальности (Privacy Policy)
             </Link>

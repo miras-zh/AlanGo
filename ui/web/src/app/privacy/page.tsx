@@ -194,6 +194,9 @@ export default function PrivacyPage() {
         <Link href="/" className="hover:underline">
           Главная
         </Link>
+        <Link href="/support" className="hover:underline">
+          Поддержка
+        </Link>
         <Link href="/terms" className="hover:underline">
           Условия использования
         </Link>

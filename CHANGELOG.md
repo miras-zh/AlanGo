@@ -9,6 +9,26 @@
 
 ## [Unreleased]
 
+### 🛟 Страница поддержки `/support` для App Store Review (2026-12-08)
+- [`ui/web/src/app/support/page.tsx`](file:///Users/miko/MyProduction/AlanGo/ui/web/src/app/support/page.tsx): добавлена публичная страница поддержки (`Поддержка — AlanGo`) с контактом `support@alango.app`, временем ответа и FAQ (бронирование, отмена/перенос, добавление площадки, удаление аккаунта) для соответствия App Store Review Guideline 1.5.
+- [`ui/web/src/app/page.tsx`](file:///Users/miko/MyProduction/AlanGo/ui/web/src/app/page.tsx), [`ui/web/src/app/privacy/page.tsx`](file:///Users/miko/MyProduction/AlanGo/ui/web/src/app/privacy/page.tsx), [`ui/web/src/app/terms/page.tsx`](file:///Users/miko/MyProduction/AlanGo/ui/web/src/app/terms/page.tsx): добавлены перекрёстные ссылки на `/support` в футерах.
+
+### 🌐 Восстановление HTTPS-маршрута AlanGo в Caddy на VPS (2026-12-07)
+- Восстановлен блок `alango.78.140.223.90.sslip.io` (проксирование на `alango-api:8092`, закрытие `/metrics` с `404`) в `/root/FotoLink/docker/Caddyfile` на VPS (`78.140.223.90`) с сохранением бэкапа `Caddyfile.bak-20261207` и мягким `caddy reload`.
+- Проверены ответы: `GET /api/arenas` → `200`, `GET /metrics` → `404`, `POST /api/login` (`zal1@alan.kz`) → `200`, `https://vison.kz/healthz` → `200`.
+
+### 🎨 Маркетинговый баннер №1 для App Store (iPhone 6.9") (2026-12-07)
+- [`ui/mobile/assets/appstore/banner-01-home-1320x2868.png`](file:///Users/miko/MyProduction/AlanGo/ui/mobile/assets/appstore/banner-01-home-1320x2868.png): создан первый скриншот-баннер для App Store (`1320 × 2868 px`, RGB PNG без альфа-канала, 72 dpi) по гайду Apple App Store Asset Best Practices и дизайн-системе Alan Go Dark Sports UI с главным экраном приложения, очищенным от курсора, и каноничным статус-баром iOS (`9:41`).
+
+### 📱 Исправление `ITMS-90683` и подготовка сборки iOS для TestFlight (версия `1.0.0`, билд `17`) (2026-12-06)
+- [`ui/mobile/app.json`](file:///Users/miko/MyProduction/AlanGo/ui/mobile/app.json), [`ui/mobile/ios/AlanGo/Info.plist`](file:///Users/miko/MyProduction/AlanGo/ui/mobile/ios/AlanGo/Info.plist): возвращён обязательный для App Store Connect ключ `NSMotionUsageDescription` (требуется статическим анализатором Apple для CoreMotion API из зависимостей); `ios.buildNumber` / `CFBundleVersion` `16` → `17` (`version`: `1.0.0`).
+- [`ui/mobile/ios/AlanGo.xcodeproj/project.pbxproj`](file:///Users/miko/MyProduction/AlanGo/ui/mobile/ios/AlanGo.xcodeproj/project.pbxproj): `CURRENT_PROJECT_VERSION` `16` → `17` (Debug и Release).
+
+### 📱 Подготовка сборки iOS для TestFlight (версия `1.0.0`, билд `16`) (2026-12-06)
+- [`ui/mobile/app.json`](file:///Users/miko/MyProduction/AlanGo/ui/mobile/app.json): `ios.buildNumber` `15` → `16` (`version`: `1.0.0`).
+- [`ui/mobile/ios/AlanGo/Info.plist`](file:///Users/miko/MyProduction/AlanGo/ui/mobile/ios/AlanGo/Info.plist): `CFBundleVersion` `15` → `16` (`CFBundleShortVersionString`: `1.0.0`).
+- [`ui/mobile/ios/AlanGo.xcodeproj/project.pbxproj`](file:///Users/miko/MyProduction/AlanGo/ui/mobile/ios/AlanGo.xcodeproj/project.pbxproj): `CURRENT_PROJECT_VERSION` `15` → `16` (Debug и Release).
+
 ### 🛡️ Подготовка к первому ревью в App Store (Guideline 2.1, 3.1.1, 4.8, 5.1.1, 5.1.2) (2026-12-06)
 - **Удаление аккаунта и навигация ([registration.ts](file:///Users/miko/MyProduction/AlanGo/ui/mobile/lib/registration.ts), [settings/index.tsx](file:///Users/miko/MyProduction/AlanGo/ui/mobile/app/settings/index.tsx), [business/(cabinet)/profile.tsx](file:///Users/miko/MyProduction/AlanGo/ui/mobile/app/business/(cabinet)/profile.tsx))**:
   - В `deleteAccountApi` перенесён `clearSession()` из `finally` в успешную ветку после `DELETE /api/profile`, чтобы ошибка удаления не разлогинивала пользователя с неудалённым аккаунтом.
