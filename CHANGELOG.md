@@ -9,6 +9,14 @@
 
 ## [Unreleased]
 
+### 🚀 Отправка iOS-версии `1.0.0` на App Store Review (2026-12-09)
+- Заполнены и опубликованы все разделы App Store Connect для `Alan Go` (`1.0.0`, bundle `kz.alango.app`):
+  - **Product Page & URLs**: указаны `Support URL` (`https://alango.78.140.223.90.sslip.io/support`) и `Privacy Policy URL` (`https://alango.78.140.223.90.sslip.io/privacy`).
+  - **App Information**: категория `Sports`, возрастной рейтинг `4+`, `Content Rights` настроены.
+  - **App Privacy**: опубликована анкета сбора данных (7 типов: `Name`, `Email Address`, `Phone Number`, `Photos or Videos`, `User ID`, `Device ID`, `Coarse Location`; без рекламного трекинга).
+  - **Pricing & App Review Information**: бесплатное распространение (`$0.00`), указаны тестовые аккаунты (`client1@alan.kz`, `arena1@alan.kz`) и заметки для ревьюера.
+- Приложение отправлено на проверку (**Add for Review**).
+
 ### 🛟 Страница поддержки `/support` для App Store Review и деплой `alango-web` (2026-12-08 — 2026-12-09)
 - [`ui/web/src/app/support/page.tsx`](file:///Users/miko/MyProduction/AlanGo/ui/web/src/app/support/page.tsx): добавлена публичная страница поддержки (`Поддержка — AlanGo`) с контактом `support@alango.app`, временем ответа и FAQ (бронирование, отмена/перенос, добавление площадки, удаление аккаунта) для соответствия App Store Review Guideline 1.5.
 - [`ui/web/src/app/page.tsx`](file:///Users/miko/MyProduction/AlanGo/ui/web/src/app/page.tsx), [`ui/web/src/app/privacy/page.tsx`](file:///Users/miko/MyProduction/AlanGo/ui/web/src/app/privacy/page.tsx), [`ui/web/src/app/terms/page.tsx`](file:///Users/miko/MyProduction/AlanGo/ui/web/src/app/terms/page.tsx): добавлены перекрёстные ссылки на `/support` в футерах.
