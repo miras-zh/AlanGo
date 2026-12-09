@@ -86,6 +86,7 @@ services:
     container_name: alango-web
     restart: unless-stopped
     environment:
+      HOSTNAME: "0.0.0.0"
       NEXT_PUBLIC_SITE_NAME: ${SITE_NAME:-AlanGo}
       NEXT_PUBLIC_SUPPORT_EMAIL: ${SUPPORT_EMAIL:-support@alango.app}
     ports:

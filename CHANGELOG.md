@@ -9,9 +9,11 @@
 
 ## [Unreleased]
 
-### 🛟 Страница поддержки `/support` для App Store Review (2026-12-08)
+### 🛟 Страница поддержки `/support` для App Store Review и деплой `alango-web` (2026-12-08 — 2026-12-09)
 - [`ui/web/src/app/support/page.tsx`](file:///Users/miko/MyProduction/AlanGo/ui/web/src/app/support/page.tsx): добавлена публичная страница поддержки (`Поддержка — AlanGo`) с контактом `support@alango.app`, временем ответа и FAQ (бронирование, отмена/перенос, добавление площадки, удаление аккаунта) для соответствия App Store Review Guideline 1.5.
 - [`ui/web/src/app/page.tsx`](file:///Users/miko/MyProduction/AlanGo/ui/web/src/app/page.tsx), [`ui/web/src/app/privacy/page.tsx`](file:///Users/miko/MyProduction/AlanGo/ui/web/src/app/privacy/page.tsx), [`ui/web/src/app/terms/page.tsx`](file:///Users/miko/MyProduction/AlanGo/ui/web/src/app/terms/page.tsx): добавлены перекрёстные ссылки на `/support` в футерах.
+- [`docker/docker-compose.server.yaml`](file:///Users/miko/MyProduction/AlanGo/docker/docker-compose.server.yaml): добавлен `HOSTNAME: "0.0.0.0"` для сервиса `web`, чтобы Next.js standalone слушал все интерфейсы внутри Docker-сети.
+- **Деплой на VPS (`78.140.223.90`)**: выполнен бэкап БД (`/root/backups/alango/alango_backup_20261208_223400.sql.gz`), собран и запущен `alango-web`, обновлён `/root/FotoLink/docker/Caddyfile` (маршруты `/api/*`, `/uploads/*`, `/healthz`, `/readyz` → `alango-api:8092`, `/metrics` → `404`, остальное → `alango-web:3000`). Проверены ответы `200` на `/support`, `/privacy`, `/terms`, `/` и `/api/arenas`.
 
 ### 🌐 Восстановление HTTPS-маршрута AlanGo в Caddy на VPS (2026-12-07)
 - Восстановлен блок `alango.78.140.223.90.sslip.io` (проксирование на `alango-api:8092`, закрытие `/metrics` с `404`) в `/root/FotoLink/docker/Caddyfile` на VPS (`78.140.223.90`) с сохранением бэкапа `Caddyfile.bak-20261207` и мягким `caddy reload`.
