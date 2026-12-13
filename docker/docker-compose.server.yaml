@@ -63,7 +63,7 @@ services:
       REDIS_PASSWORD: ${REDIS_PASSWORD:-}
       SERVER_PORT: 8092
       UPLOAD_DIR: /app/uploads
-      UPLOAD_PUBLIC_URL: ${UPLOAD_PUBLIC_URL:-https://alango.78.140.223.90.sslip.io/uploads}
+      UPLOAD_PUBLIC_URL: ${UPLOAD_PUBLIC_URL:-https://alango.vison.kz/uploads}
     ports:
       - "127.0.0.1:8092:8092"
     volumes:
@@ -77,18 +77,18 @@ services:
       - alango_internal
       - vison_network
 
-  web:
+  alango-web:
     build:
       context: ../ui
       dockerfile: ../docker/web/Dockerfile
       args:
-        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-https://alango.78.140.223.90.sslip.io/api}
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-https://alango.vison.kz/api}
     container_name: alango-web
     restart: unless-stopped
     environment:
       HOSTNAME: "0.0.0.0"
       NEXT_PUBLIC_SITE_NAME: ${SITE_NAME:-AlanGo}
-      NEXT_PUBLIC_SUPPORT_EMAIL: ${SUPPORT_EMAIL:-support@alango.app}
+      NEXT_PUBLIC_SUPPORT_EMAIL: ${SUPPORT_EMAIL:-mikos.zh.dev@gmail.com}
     ports:
       - "127.0.0.1:3002:3000"
     depends_on:

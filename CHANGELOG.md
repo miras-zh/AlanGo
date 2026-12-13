@@ -9,6 +9,20 @@
 
 ## [Unreleased]
 
+### 🤖 Внедрение системы инструкций и экономии токенов из GlobalAgentDocs (2026-12-13)
+- [`AGENTS.md`](file:///Users/miko/MyProduction/AlanGo/AGENTS.md): добавлен блок быстрого старта и экономии контекста со ссылками на ролевые инструкции и карту проекта (все 10 критических правил AlanGo сохранены).
+- [`.agentignore`](file:///Users/miko/MyProduction/AlanGo/.agentignore): добавлены исключения для тяжёлых/генерируемых папок (`bin/`, `build-test/`, `uploads/`, `ui/mobile/assets/`, `.expo/`, `ios/`, `android/`, `docs-local/`, `CHANGELOG.md`).
+- [`docs/`](file:///Users/miko/MyProduction/AlanGo/docs/README.md): перенесены `agents/`, `templates/`, `skills/`, `architecture.md`, `tools.md`, `project-layout.md`; созданы [`docs/codebase-map.md`](file:///Users/miko/MyProduction/AlanGo/docs/codebase-map.md) и [`docs/scripts.md`](file:///Users/miko/MyProduction/AlanGo/docs/scripts.md) под AlanGo.
+- [`docs-local/`](file:///Users/miko/MyProduction/AlanGo/docs-local/README.md) и [`.gitignore`](file:///Users/miko/MyProduction/AlanGo/.gitignore): создано локальное пространство для рабочих заметок и аудитов, добавлено в `.gitignore`.
+
+### 🌐 Перевод домена на `alango.vison.kz` и обновление страницы поддержки (2026-12-13)
+- [`ui/web/src/lib/site.ts`](file:///Users/miko/MyProduction/AlanGo/ui/web/src/lib/site.ts), [`ui/web/src/app/support/page.tsx`](file:///Users/miko/MyProduction/AlanGo/ui/web/src/app/support/page.tsx): обновлены контакты поддержки (`mikos.zh.dev@gmail.com`, телефон и WhatsApp `+7 (705) 972-79-04`), добавлены англоязычные заголовки (`App Support` / `Contact Support`) для App Store Review (Guideline 1.5).
+- [`ui/mobile/.env`](file:///Users/miko/MyProduction/AlanGo/ui/mobile/.env): `EXPO_PUBLIC_API_URL` и `EXPO_PUBLIC_SITE_URL` переведены с `alango.78.140.223.90.sslip.io` на `https://alango.vison.kz` (Guideline 2.1).
+- [`docker/docker-compose.server.yaml`](file:///Users/miko/MyProduction/AlanGo/docker/docker-compose.server.yaml): обновлены дефолтные `UPLOAD_PUBLIC_URL`, `NEXT_PUBLIC_API_URL` и `SUPPORT_EMAIL` на `alango.vison.kz` и `mikos.zh.dev@gmail.com`.
+
+### 🔒 Изоляция Docker-имени `alango-web` (2026-12-09)
+- [`docker/docker-compose.server.yaml`](file:///Users/miko/MyProduction/AlanGo/docker/docker-compose.server.yaml): сервис `web` переименован в `alango-web`, чтобы контейнер AlanGo не регистрировал общий DNS-алиас `web` в общей Docker-сети.
+
 ### 🚀 Отправка iOS-версии `1.0.0` на App Store Review (2026-12-09)
 - Заполнены и опубликованы все разделы App Store Connect для `Alan Go` (`1.0.0`, bundle `kz.alango.app`):
   - **Product Page & URLs**: указаны `Support URL` (`https://alango.78.140.223.90.sslip.io/support`) и `Privacy Policy URL` (`https://alango.78.140.223.90.sslip.io/privacy`).

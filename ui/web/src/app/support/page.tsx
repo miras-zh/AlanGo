@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { SITE_NAME, SUPPORT_EMAIL } from "@/lib/site";
+import { SITE_NAME, SUPPORT_EMAIL, SUPPORT_PHONE, SUPPORT_PHONE_RAW } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: `Поддержка — ${SITE_NAME}`,
-  description: `Служба поддержки, контакты и ответы на частые вопросы о приложении ${SITE_NAME}.`,
+  title: `Поддержка / App Support — ${SITE_NAME}`,
+  description: `Служба поддержки, контакты и ответы на частые вопросы о приложении ${SITE_NAME} (Alan Go).`,
 };
 
 const FAQ_ITEMS = [
@@ -41,28 +41,42 @@ export default function SupportPage() {
           ← На главную {SITE_NAME}
         </Link>
         <h1 className="text-3xl font-black tracking-tight">
-          Поддержка — {SITE_NAME}
+          Поддержка / App Support — {SITE_NAME}
         </h1>
         <p className="text-sm text-slate-600 dark:text-slate-400">
           Помощь по поиску и бронированию спортивных площадок, работе аккаунта и
-          сотрудничеству.
+          сотрудничеству. Support for finding and booking sports courts and facilities.
         </p>
       </div>
 
       <section className="rounded-2xl p-6 border border-emerald-950/10 dark:border-emerald-200/10 bg-white dark:bg-[#131f18] space-y-3 text-sm text-slate-700 dark:text-slate-300">
         <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
-          Связаться с нами
+          Связаться с нами / Contact Support
         </h2>
         <p>
           Если у вас возникли сложности с бронированием, оплатой, входом в
-          аккаунт или вы нашли ошибку в приложении, напишите в службу поддержки:
+          аккаунт или вы нашли ошибку в приложении, напишите или позвоните в службу поддержки:
         </p>
         <div className="flex flex-wrap items-center gap-3 pt-1">
           <a
             href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(`${SITE_NAME}: обращение в поддержку`)}`}
             className="inline-flex items-center px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition-colors"
           >
-            Написать на {SUPPORT_EMAIL}
+            Email: {SUPPORT_EMAIL}
+          </a>
+          <a
+            href={`https://wa.me/${SUPPORT_PHONE_RAW}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center px-4 py-2.5 rounded-xl border border-emerald-600 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 text-sm font-semibold transition-colors"
+          >
+            WhatsApp: {SUPPORT_PHONE}
+          </a>
+          <a
+            href={`tel:+${SUPPORT_PHONE_RAW}`}
+            className="inline-flex items-center px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/40 text-sm font-semibold transition-colors"
+          >
+            Телефон: {SUPPORT_PHONE}
           </a>
         </div>
         <p className="text-xs text-slate-500 dark:text-slate-400">
