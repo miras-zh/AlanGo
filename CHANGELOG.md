@@ -9,6 +9,16 @@
 
 ## [Unreleased]
 
+### 🐛 Исправление отказа App Store Review 2.1(a): зависание вкладок на iPad (2026-12-15)
+- **Причина отказа** (Submission `6a5aa109…`, ревью на iPad Air 11″ (M3), iPadOS 27.2.1): приложение собрано как iPhone-only (`supportsTablet: false`) и на iPad запускается в режиме совместимости с iPhone. Нижняя навигация на iOS использует нативный `UITabBar` (`expo-router/unstable-native-tabs`), который в этом режиме раскладывается ниже границы окна — таб-бар уезжает за экран, вкладки недоступны, навигации нет → «app was unresponsive, no action followed». Воспроизведено на симуляторе iPad Air 11″ (M4)/iOS 27.2: окно `410×1180pt`, пункты таб-бара на `y≈1097–1374` (ниже 1180).
+- [`ui/mobile/lib/deviceInfo.ts`](file:///Users/miko/MyProduction/AlanGo/ui/mobile/lib/deviceInfo.ts): новый модуль `IS_IPAD` — надёжное определение iPad даже в iPhone-compat режиме через `Device.modelId` (из `uname()` → реального железа, начинается с `iPad`), плюс `Platform.isPad` и `Device.deviceType`.
+- [`ui/mobile/components/AppJsTabsLayout.tsx`](file:///Users/miko/MyProduction/AlanGo/ui/mobile/components/AppJsTabsLayout.tsx): общий JS-таб-бар (`LiquidGlassTabBar`), вынесен для переиспользования на Android/Web и iPad.
+- [`ui/mobile/app/(tabs)/_layout.ios.tsx`](file:///Users/miko/MyProduction/AlanGo/ui/mobile/app/(tabs)/_layout.ios.tsx): iPad → JS `AppJsTabsLayout`, iPhone → прежний `NativeTabs`.
+- [`ui/mobile/app/(tabs)/_layout.tsx`](file:///Users/miko/MyProduction/AlanGo/ui/mobile/app/(tabs)/_layout.tsx): переведён на общий `AppJsTabsLayout`.
+- **Проверено в симуляторе**: iPad — JS-таб-бар виден, все 5 вкладок переключаются (тап «Профиль» открывает экран профиля); iPhone — нативный `UITabBar` на месте и работает. `npx tsc --noEmit` — без ошибок.
+- [`ui/mobile/app.json`](file:///Users/miko/MyProduction/AlanGo/ui/mobile/app.json): `ios.buildNumber` поднят `18 → 19` для нового ресабмита.
+- ⚠️ Для устранения отказа нужна **пересборка и ресабмит** готового бинарника в App Store Review (правки в JS/конфиге сами по себе отказ не снимают).
+
 ### 🤖 Внедрение системы инструкций и экономии токенов из GlobalAgentDocs (2026-12-13)
 - [`AGENTS.md`](file:///Users/miko/MyProduction/AlanGo/AGENTS.md): добавлен блок быстрого старта и экономии контекста со ссылками на ролевые инструкции и карту проекта (все 10 критических правил AlanGo сохранены).
 - [`.agentignore`](file:///Users/miko/MyProduction/AlanGo/.agentignore): добавлены исключения для тяжёлых/генерируемых папок (`bin/`, `build-test/`, `uploads/`, `ui/mobile/assets/`, `.expo/`, `ios/`, `android/`, `docs-local/`, `CHANGELOG.md`).
@@ -16,8 +26,10 @@
 - [`docs-local/`](file:///Users/miko/MyProduction/AlanGo/docs-local/README.md) и [`.gitignore`](file:///Users/miko/MyProduction/AlanGo/.gitignore): создано локальное пространство для рабочих заметок и аудитов, добавлено в `.gitignore`.
 
 ### 🌐 Перевод домена на `alango.vison.kz` и обновление страницы поддержки (2026-12-13)
+- [`ui/web/src/components/LangToggle.tsx`](file:///Users/miko/MyProduction/AlanGo/ui/web/src/components/LangToggle.tsx), [`ui/web/src/components/HomeClient.tsx`](file:///Users/miko/MyProduction/AlanGo/ui/web/src/components/HomeClient.tsx), [`ui/web/src/components/SupportClient.tsx`](file:///Users/miko/MyProduction/AlanGo/ui/web/src/components/SupportClient.tsx), [`ui/web/src/app/page.tsx`](file:///Users/miko/MyProduction/AlanGo/ui/web/src/app/page.tsx), [`ui/web/src/app/support/page.tsx`](file:///Users/miko/MyProduction/AlanGo/ui/web/src/app/support/page.tsx): добавлен переключатель языка `RU / EN` с автоопределением языка браузера и полным переводом главной страницы `/` и `/support` на английский.
 - [`ui/web/src/lib/site.ts`](file:///Users/miko/MyProduction/AlanGo/ui/web/src/lib/site.ts), [`ui/web/src/app/support/page.tsx`](file:///Users/miko/MyProduction/AlanGo/ui/web/src/app/support/page.tsx): обновлены контакты поддержки (`mikos.zh.dev@gmail.com`, телефон и WhatsApp `+7 (705) 972-79-04`), добавлены англоязычные заголовки (`App Support` / `Contact Support`) для App Store Review (Guideline 1.5).
 - [`ui/mobile/.env`](file:///Users/miko/MyProduction/AlanGo/ui/mobile/.env): `EXPO_PUBLIC_API_URL` и `EXPO_PUBLIC_SITE_URL` переведены с `alango.78.140.223.90.sslip.io` на `https://alango.vison.kz` (Guideline 2.1).
+- [`ui/mobile/app.json`](file:///Users/miko/MyProduction/AlanGo/ui/mobile/app.json): поднят `ios.buildNumber` с `17` до `18` для новой сборки под App Store Review.
 - [`docker/docker-compose.server.yaml`](file:///Users/miko/MyProduction/AlanGo/docker/docker-compose.server.yaml): обновлены дефолтные `UPLOAD_PUBLIC_URL`, `NEXT_PUBLIC_API_URL` и `SUPPORT_EMAIL` на `alango.vison.kz` и `mikos.zh.dev@gmail.com`.
 
 ### 🔒 Изоляция Docker-имени `alango-web` (2026-12-09)

@@ -11,13 +11,14 @@
       "googleServicesFile": "./GoogleService-Info.plist",
       "bundleIdentifier": "kz.alango.app",
       "appleTeamId": "4CKDU7Z38L",
-      "buildNumber": "15",
+      "buildNumber": "19",
       "icon": "./assets/icon.png",
       "supportsTablet": false,
       "usesAppleSignIn": true,
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
         "NSLocationWhenInUseUsageDescription": "AlanGo использует геолокацию для поиска ближайших спортивных комплексов и расчета расстояния до залов.",
+        "NSMotionUsageDescription": "AlanGo использует данные датчиков движения для уточнения геолокации при поиске ближайших спортивных комплексов.",
         "NSPhotoLibraryUsageDescription": "Приложение использует доступ к галерее для загрузки фотографий профиля и площадок.",
         "LSApplicationQueriesSchemes": [
           "whatsapp"

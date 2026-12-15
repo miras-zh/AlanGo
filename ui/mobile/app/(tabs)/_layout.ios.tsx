@@ -2,6 +2,8 @@ import { NativeTabs } from "expo-router/unstable-native-tabs";
 import { useAppTheme } from "@/theme/ThemeProvider";
 import { usePalette } from "@/theme/palette";
 import { useT } from "@/lib/i18n";
+import { IS_IPAD } from "@/lib/deviceInfo";
+import { AppJsTabsLayout } from "@/components/AppJsTabsLayout";
 
 // iOS tab bar: the system UITabBar (Expo Router NativeTabs). On iOS 26+ the
 // OS draws it in Liquid Glass — a floating glass bar with a glass lens that
@@ -11,7 +13,20 @@ import { useT } from "@/lib/i18n";
 //
 // NativeTabs can't navigate to hidden tabs, so every route in (tabs) must be
 // a visible tab here.
+//
+// iPad: the native UITabBar is broken in iPhone-compatibility mode
+// (`supportsTablet: false`) — the floating Liquid Glass bar is laid out below
+// the window bounds, so the tabs are off-screen and navigation is impossible
+// (App Store review 2.1(a) rejection). Fall back to the JS LiquidGlassTabBar
+// there. iPhone keeps NativeTabs.
 export default function TabsLayout() {
+  if (IS_IPAD) {
+    return <AppJsTabsLayout />;
+  }
+  return <NativeTabsLayout />;
+}
+
+function NativeTabsLayout() {
   const c = usePalette();
   const { themeName } = useAppTheme();
   const t = useT();
