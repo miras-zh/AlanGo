@@ -394,10 +394,20 @@ export default function HomeScreen() {
                   }}
                 >
                   <View style={styles.arenaImageWrap}>
-                    <Image
-                      source={{ uri: arena.imageUrl }}
-                      style={styles.arenaImage}
-                    />
+                    {arena.imageUrl ? (
+                      <Image
+                        source={{ uri: arena.imageUrl }}
+                        style={styles.arenaImage}
+                      />
+                    ) : (
+                      <View style={[styles.arenaImage, styles.arenaImageEmpty]}>
+                        <Ionicons
+                          name="business-outline"
+                          size={26}
+                          color={c.textSecondary}
+                        />
+                      </View>
+                    )}
                     <View style={styles.arenaBadge}>
                       <Ionicons name="business" size={11} color={c.primary} />
                       <Text style={styles.arenaBadgeText}>
@@ -952,6 +962,11 @@ const createStyles = (c: Palette) =>
   arenaImage: {
     width: "100%",
     height: "100%",
+  },
+  arenaImageEmpty: {
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: c.surfaceElevated,
   },
   arenaBadge: {
     position: "absolute",

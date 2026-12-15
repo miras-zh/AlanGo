@@ -7,9 +7,9 @@ import {
   Pressable,
   TextInput,
   FlatList,
-  SafeAreaView,
   Platform,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { KeyboardSheetView } from "@/components/KeyboardSheetView";
 import { KZ_CITIES, TOP_CITIES, setSelectedCity } from "@/lib/cities";

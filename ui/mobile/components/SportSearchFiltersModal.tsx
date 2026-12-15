@@ -6,9 +6,9 @@ import {
   StyleSheet,
   Pressable,
   ScrollView,
-  SafeAreaView,
   Platform,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { hapticSelection, hapticSuccess } from "@/lib/haptics";
 import { useT, type MessageKey } from "@/lib/i18n";

@@ -7,11 +7,11 @@ import {
   Pressable,
   TextInput,
   ScrollView,
-  SafeAreaView,
   Platform,
   ActivityIndicator,
   Keyboard,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { appAlert } from "@/lib/alert";
 import { KeyboardSheetView } from "@/components/KeyboardSheetView";
 import { Ionicons } from "@expo/vector-icons";

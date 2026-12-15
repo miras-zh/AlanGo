@@ -6,11 +6,11 @@ import {
   StyleSheet,
   Pressable,
   TextInput,
-  SafeAreaView,
   ScrollView,
   Platform,
   Keyboard,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { KeyboardSheetView } from "@/components/KeyboardSheetView";
 import { Ionicons } from "@expo/vector-icons";
 import { Booking } from "@/lib/sportRentData";

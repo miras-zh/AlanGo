@@ -19,6 +19,11 @@
 - [`ui/mobile/app.json`](file:///Users/miko/MyProduction/AlanGo/ui/mobile/app.json): `ios.buildNumber` поднят `18 → 19` для нового ресабмита.
 - ⚠️ Для устранения отказа нужна **пересборка и ресабмит** готового бинарника в App Store Review (правки в JS/конфиге сами по себе отказ не снимают).
 
+### 🧹 Чистка dev-варнингов на мобильном клиенте (2026-12-15)
+- `SafeAreaView has been deprecated`: `SafeAreaView` переведён с устаревшего импорта из `react-native` на `react-native-safe-area-context` в [`CityPickerModal.tsx`](file:///Users/miko/MyProduction/AlanGo/ui/mobile/components/CityPickerModal.tsx), [`SportSearchFiltersModal.tsx`](file:///Users/miko/MyProduction/AlanGo/ui/mobile/components/SportSearchFiltersModal.tsx), [`ManualBookingModal.tsx`](file:///Users/miko/MyProduction/AlanGo/ui/mobile/components/ManualBookingModal.tsx), [`RejectBookingModal.tsx`](file:///Users/miko/MyProduction/AlanGo/ui/mobile/components/RejectBookingModal.tsx).
+- `source.uri should not be an empty string`: в [`app/(tabs)/index.tsx`](file:///Users/miko/MyProduction/AlanGo/ui/mobile/app/(tabs)/index.tsx) карточки арен с пустым `imageUrl` теперь показывают плейсхолдер вместо `<Image>` с пустым `uri` (как уже сделано для популярных залов).
+- Примечание: эти предупреждения видны только в dev-сборке (LogBox/Metro); в Release для TestFlight/App Store они не отображаются. Проверено в симуляторе iPad: тост «Open debugger to view warnings» исчез, `tsc --noEmit` — без ошибок.
+
 ### 🤖 Внедрение системы инструкций и экономии токенов из GlobalAgentDocs (2026-12-13)
 - [`AGENTS.md`](file:///Users/miko/MyProduction/AlanGo/AGENTS.md): добавлен блок быстрого старта и экономии контекста со ссылками на ролевые инструкции и карту проекта (все 10 критических правил AlanGo сохранены).
 - [`.agentignore`](file:///Users/miko/MyProduction/AlanGo/.agentignore): добавлены исключения для тяжёлых/генерируемых папок (`bin/`, `build-test/`, `uploads/`, `ui/mobile/assets/`, `.expo/`, `ios/`, `android/`, `docs-local/`, `CHANGELOG.md`).
