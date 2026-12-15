@@ -451,7 +451,10 @@ export default function HallDetailScreen() {
                   <Text style={styles.amenitiesHeader}>{t("hall.amenities")}</Text>
                   <View style={styles.amenitiesGrid}>
                     {visibleAmenities.map((item) => (
-                      <View key={item.key} style={styles.amenityCard}>
+                      <View
+                        key={item.key}
+                        style={[styles.amenityCard, isTablet && styles.amenityCardTablet]}
+                      >
                         <Ionicons
                           name={item.icon as any}
                           size={24}
@@ -963,6 +966,12 @@ const createStyles = (c: Palette) =>
     alignItems: "center",
     justifyContent: "center",
     gap: 6,
+  },
+  // iPad: не растягивать плитки на всю ширину колонки — держим компактный
+  // фиксированный размер, плитки прижимаются влево в сетке с переносом.
+  amenityCardTablet: {
+    width: 108,
+    minWidth: 108,
   },
   amenityCardLabel: {
     fontSize: 11,
