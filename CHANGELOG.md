@@ -9,6 +9,11 @@
 
 ## [Unreleased]
 
+### 🐛 Фикс аплоуда в App Store Connect: iPad + ориентации (2026-12-15)
+- Апелляция `Invalid bundle`: с `supportsTablet: true` iPad стал полноценным таргетом, и App Store требует для него либо все 4 ориентации (портрет + оба ландшафта), либо отключение многозадачности. Приложение портретное по дизайну → включили `UIRequiresFullScreen`.
+- [`ui/mobile/app.json`](file:///Users/miko/MyProduction/AlanGo/ui/mobile/app.json): добавлен `ios.requireFullScreen: true` (для prebuild). Локально в [`ui/mobile/ios/AlanGo/Info.plist`](file:///Users/miko/MyProduction/AlanGo/ui/mobile/ios/AlanGo/Info.plist) `UIRequiresFullScreen` `false → true` (iPad всегда на весь экран, без Split View; портретная ориентация разрешена, чёрные поля не возвращаются).
+- Второе замечание аплоуда (не блокирует) — отсутствие dSYM для `ExpoImageManipulator.framework` (символикация крашей); на приём билда не влияет.
+
 ### 📱 Адаптив под iPad — детали, модалки и бизнес-кабинет (2026-12-15)
 - **Критично (та же причина отказа 2.1(a)):** бизнес-кабинет тоже использовал системный `NativeTabs` на iOS — на iPad его таб-бар ломался так же, как клиентский. Вынес общий [`BusinessJsTabsLayout`](file:///Users/miko/MyProduction/AlanGo/ui/mobile/components/BusinessJsTabsLayout.tsx); `(cabinet)/_layout.ios.tsx` на iPad рендерит JS-таббар, iPhone остаётся на NativeTabs.
 - Детали зала ([hall/[id].tsx](file:///Users/miko/MyProduction/AlanGo/ui/mobile/app/hall/[id].tsx)) и арены ([arena/[id].tsx](file:///Users/miko/MyProduction/AlanGo/ui/mobile/app/arena/[id].tsx)): контент и нижняя панель брони в центр-колонке (maxWidth 720) на планшете; карта ([map.tsx](file:///Users/miko/MyProduction/AlanGo/ui/mobile/app/map.tsx)) осталась полноэкранной.
