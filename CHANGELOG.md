@@ -9,6 +9,15 @@
 
 ## [Unreleased]
 
+### 📱 Полноэкранный режим и адаптив под iPad — Фаза 0 + клиентские вкладки (2026-12-15)
+- [`ui/mobile/app.json`](file:///Users/miko/MyProduction/AlanGo/ui/mobile/app.json): `ios.supportsTablet: true` (приложение теперь занимает весь экран iPad, а не масштабированное окно iPhone), `ios.buildNumber` `19 → 20`. iPad-ориентации приведены к `portrait` (локально в `ios/`, в проде задаёт prebuild из `orientation: "portrait"`).
+- [`ui/mobile/lib/responsive.ts`](file:///Users/miko/MyProduction/AlanGo/ui/mobile/lib/responsive.ts): хук `useResponsive` (`isTablet`, `contentMaxWidth`, число колонок) — планшет определяется по ширине окна.
+- Главная ([index.tsx](file:///Users/miko/MyProduction/AlanGo/ui/mobile/app/(tabs)/index.tsx)): контент в центр-колонке `contentMaxWidth`, сетки «Спорткомплексы» и «Популярные залы» до 3 колонок на планшете.
+- Залы ([items.tsx](file:///Users/miko/MyProduction/AlanGo/ui/mobile/app/(tabs)/items.tsx)) и События ([events.tsx](file:///Users/miko/MyProduction/AlanGo/ui/mobile/app/(tabs)/events.tsx)): карточки в 2 колонки (`numColumns`) на планшете.
+- Чат ([notifications.tsx](file:///Users/miko/MyProduction/AlanGo/ui/mobile/app/(tabs)/notifications.tsx)) и Профиль ([profile.tsx](file:///Users/miko/MyProduction/AlanGo/ui/mobile/app/(tabs)/profile.tsx)): контент в центр-колонке с комфортной шириной.
+- Проверено на симуляторе iPad Air 11″: полноэкранно, вкладки переключаются, вёрстка адаптивная; iPhone не затронут (NativeTabs и одна колонка). `tsc --noEmit` без ошибок.
+- Осталось: детали (зал/арена/карта), модалки по центру, экраны бизнес-кабинета (Фаза 2).
+
 ### 🐛 Исправление отказа App Store Review 2.1(a): зависание вкладок на iPad (2026-12-15)
 - **Причина отказа** (Submission `6a5aa109…`, ревью на iPad Air 11″ (M3), iPadOS 27.2.1): приложение собрано как iPhone-only (`supportsTablet: false`) и на iPad запускается в режиме совместимости с iPhone. Нижняя навигация на iOS использует нативный `UITabBar` (`expo-router/unstable-native-tabs`), который в этом режиме раскладывается ниже границы окна — таб-бар уезжает за экран, вкладки недоступны, навигации нет → «app was unresponsive, no action followed». Воспроизведено на симуляторе iPad Air 11″ (M4)/iOS 27.2: окно `410×1180pt`, пункты таб-бара на `y≈1097–1374` (ниже 1180).
 - [`ui/mobile/lib/deviceInfo.ts`](file:///Users/miko/MyProduction/AlanGo/ui/mobile/lib/deviceInfo.ts): новый модуль `IS_IPAD` — надёжное определение iPad даже в iPhone-compat режиме через `Device.modelId` (из `uname()` → реального железа, начинается с `iPad`), плюс `Platform.isPad` и `Device.deviceType`.

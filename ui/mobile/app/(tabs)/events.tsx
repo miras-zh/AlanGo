@@ -11,6 +11,7 @@ import {
 } from "react-native";
 import { appAlert } from "@/lib/alert";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useResponsive } from "@/lib/responsive";
 import { Ionicons } from "@expo/vector-icons";
 import { radii, spacing } from "@/constants/theme";
 import { hapticImpact, hapticSelection, hapticSuccess } from "@/lib/haptics";
@@ -47,6 +48,8 @@ export default function EventsScreen() {
   const c = usePalette();
   const t = useT();
   const styles = useThemedStyles(createStyles);
+  const { isTablet } = useResponsive();
+  const eventCols = isTablet ? 2 : 1;
 
   const [events, setEvents] = useState<SportEvent[]>([]);
   const [loading, setLoading] = useState(true);
@@ -254,8 +257,11 @@ export default function EventsScreen() {
         </View>
       ) : (
         <FlatList
+          key={`events-${eventCols}`}
           data={visible}
           keyExtractor={(e) => e.id}
+          numColumns={eventCols}
+          columnWrapperStyle={eventCols > 1 ? { gap: spacing.card } : undefined}
           contentContainerStyle={styles.list}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"

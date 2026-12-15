@@ -34,6 +34,7 @@ import {
   DEFAULT_FILTERS,
 } from "@/components/SportSearchFiltersModal";
 import { radii, spacing, typography } from "@/constants/theme";
+import { useResponsive } from "@/lib/responsive";
 
 import { cardShadow, usePalette, useThemedStyles, type Palette } from "@/theme/palette";
 import { useAppTheme } from "@/theme/ThemeProvider";
@@ -46,6 +47,10 @@ export default function HomeScreen() {
   const { isDark } = useAppTheme();
   const styles = useThemedStyles(createStyles);
   const router = useRouter();
+  const { isTablet, contentMaxWidth, cols } = useResponsive();
+  const popularCols = cols(2);
+  const popularTileWidth =
+    popularCols >= 4 ? "23.4%" : popularCols === 3 ? "31.6%" : "48.3%";
   const [arenas, setArenas] = useState<ArenaWithHalls[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -225,6 +230,13 @@ export default function HomeScreen() {
           />
         }
       >
+        <View
+          style={
+            isTablet
+              ? { width: "100%", maxWidth: contentMaxWidth, alignSelf: "center" }
+              : undefined
+          }
+        >
         {/* --- 1. HEADER: Logo + Location --- */}
         <View style={styles.header}>
           <View style={styles.logoRow}>
@@ -510,7 +522,11 @@ export default function HomeScreen() {
               return (
                 <Pressable
                   key={hall.id}
-                  style={({ pressed }) => [styles.popularTile, pressed && { opacity: 0.85 }]}
+                  style={({ pressed }) => [
+                    styles.popularTile,
+                    { width: popularTileWidth },
+                    pressed && { opacity: 0.85 },
+                  ]}
                   onPress={() => {
                     hapticSelection();
                     router.push(`/hall/${hall.id}`);
@@ -580,6 +596,7 @@ export default function HomeScreen() {
             <Text style={styles.eventsActionBtnText}>{t("home.eventsButton")}</Text>
           </View>
         </Pressable>
+        </View>
 
       </ScrollView>
 

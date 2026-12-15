@@ -11,6 +11,7 @@ import {
 } from "react-native";
 import { appAlert } from "@/lib/alert";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useResponsive } from "@/lib/responsive";
 import { useFocusEffect, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { getSessionUser, hasRealSession, subscribeAuth, updateSessionUser } from "@/lib/auth";
@@ -32,6 +33,7 @@ export default function ProfileScreen() {
   const c = usePalette();
   const styles = useThemedStyles(createStyles);
   const router = useRouter();
+  const { isTablet } = useResponsive();
   const [user, setUser] = useState(getSessionUser());
   const [name, setName] = useState(user?.name || "");
   const [phone, setPhone] = useState(user?.phone || "");
@@ -110,7 +112,12 @@ export default function ProfileScreen() {
         </Pressable>
       </View>
 
-      <ScrollView contentContainerStyle={styles.scroll}>
+      <ScrollView
+        contentContainerStyle={[
+          styles.scroll,
+          isTablet && { maxWidth: 640, alignSelf: "center", width: "100%" },
+        ]}
+      >
         {!user ? (
           /* Unauthenticated Guest State */
           <>

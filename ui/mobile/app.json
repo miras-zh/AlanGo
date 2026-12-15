@@ -11,9 +11,9 @@
       "googleServicesFile": "./GoogleService-Info.plist",
       "bundleIdentifier": "kz.alango.app",
       "appleTeamId": "4CKDU7Z38L",
-      "buildNumber": "19",
+      "buildNumber": "20",
       "icon": "./assets/icon.png",
-      "supportsTablet": false,
+      "supportsTablet": true,
       "usesAppleSignIn": true,
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,

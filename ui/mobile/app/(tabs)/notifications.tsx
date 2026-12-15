@@ -9,6 +9,7 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useResponsive } from "@/lib/responsive";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import {
@@ -37,6 +38,10 @@ export default function NotificationsScreen() {
   const c = usePalette();
   const styles = useThemedStyles(createStyles);
   const router = useRouter();
+  const { isTablet } = useResponsive();
+  const listTabletStyle = isTablet
+    ? { maxWidth: 760, alignSelf: "center" as const, width: "100%" as const }
+    : null;
   const [activeTab, setActiveTab] = useState<TabType>("chats");
   const [dialogs, setDialogs] = useState<ChatDialog[]>([]);
   const [items, setItems] = useState<AppNotification[]>([]);
@@ -179,7 +184,7 @@ export default function NotificationsScreen() {
         <FlatList
           data={dialogs}
           keyExtractor={(item) => item.id}
-          contentContainerStyle={styles.list}
+          contentContainerStyle={[styles.list, listTabletStyle]}
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
@@ -238,7 +243,7 @@ export default function NotificationsScreen() {
         <FlatList
           data={items}
           keyExtractor={(item) => String(item.id)}
-          contentContainerStyle={styles.list}
+          contentContainerStyle={[styles.list, listTabletStyle]}
           refreshControl={
             <RefreshControl
               refreshing={refreshing}

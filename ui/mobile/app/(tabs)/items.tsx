@@ -12,6 +12,7 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useResponsive } from "@/lib/responsive";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -122,6 +123,8 @@ export default function ItemsScreen() {
   const c = usePalette();
   const styles = useThemedStyles(createStyles);
   const router = useRouter();
+  const { isTablet } = useResponsive();
+  const itemCols = isTablet ? 2 : 1;
   const searchParams = useLocalSearchParams<{ sport?: string; tab?: string }>();
 
   const [tab, setTab] = useState<CatalogTab>(searchParams.tab === "arenas" ? "arenas" : "halls");
@@ -374,9 +377,11 @@ export default function ItemsScreen() {
         </View>
       ) : tab === "halls" ? (
         <FlatList
-          key="halls"
+          key={`halls-${itemCols}`}
           data={filteredHalls}
           keyExtractor={(item) => `h-${item.id}`}
+          numColumns={itemCols}
+          columnWrapperStyle={itemCols > 1 ? { gap: spacing.card } : undefined}
           contentContainerStyle={styles.listContent}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
@@ -418,9 +423,11 @@ export default function ItemsScreen() {
         />
       ) : (
         <FlatList
-          key="arenas"
+          key={`arenas-${itemCols}`}
           data={filteredArenas}
           keyExtractor={(item) => `a-${item.id}`}
+          numColumns={itemCols}
+          columnWrapperStyle={itemCols > 1 ? { gap: spacing.card } : undefined}
           contentContainerStyle={styles.listContent}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
