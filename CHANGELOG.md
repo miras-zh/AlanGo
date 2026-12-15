@@ -18,7 +18,7 @@
 - `tsc --noEmit` без ошибок. Проверено на симуляторе iPad Air 11″: главная/залы/события/профиль, детали зала, центрированная модалка фильтров. Бизнес-кабинет требует входа под бизнес-аккаунтом (фикс идентичен уже проверенному клиентскому).
 
 ### 📱 Полноэкранный режим и адаптив под iPad — Фаза 0 + клиентские вкладки (2026-12-15)
-- [`ui/mobile/app.json`](file:///Users/miko/MyProduction/AlanGo/ui/mobile/app.json): `ios.supportsTablet: true` (приложение теперь занимает весь экран iPad, а не масштабированное окно iPhone), `ios.buildNumber` `19 → 20`. iPad-ориентации приведены к `portrait` (локально в `ios/`, в проде задаёт prebuild из `orientation: "portrait"`).
+- [`ui/mobile/app.json`](file:///Users/miko/MyProduction/AlanGo/ui/mobile/app.json): `ios.supportsTablet: true` (приложение теперь занимает весь экран iPad, а не масштабированное окно iPhone). `ios.buildNumber` оставлен `19` (билд 19 ещё не заливался, отдельный номер под iPad-правки не нужен). iPad-ориентации приведены к `portrait` (локально в `ios/`, в проде задаёт prebuild из `orientation: "portrait"`).
 - [`ui/mobile/lib/responsive.ts`](file:///Users/miko/MyProduction/AlanGo/ui/mobile/lib/responsive.ts): хук `useResponsive` (`isTablet`, `contentMaxWidth`, число колонок) — планшет определяется по ширине окна.
 - Главная ([index.tsx](file:///Users/miko/MyProduction/AlanGo/ui/mobile/app/(tabs)/index.tsx)): контент в центр-колонке `contentMaxWidth`, сетки «Спорткомплексы» и «Популярные залы» до 3 колонок на планшете.
 - Залы ([items.tsx](file:///Users/miko/MyProduction/AlanGo/ui/mobile/app/(tabs)/items.tsx)) и События ([events.tsx](file:///Users/miko/MyProduction/AlanGo/ui/mobile/app/(tabs)/events.tsx)): карточки в 2 колонки (`numColumns`) на планшете.
