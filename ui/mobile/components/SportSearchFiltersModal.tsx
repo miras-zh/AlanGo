@@ -317,6 +317,9 @@ const createStyles = (c: Palette) =>
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     height: "90%",
+    width: "100%",
+    maxWidth: 560,
+    alignSelf: "center",
   },
   header: {
     flexDirection: "row",

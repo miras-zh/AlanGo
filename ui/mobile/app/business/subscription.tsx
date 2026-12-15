@@ -10,6 +10,7 @@ import {
 } from "react-native";
 import { appAlert } from "@/lib/alert";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useResponsive } from "@/lib/responsive";
 import { useFocusEffect, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import {
@@ -47,6 +48,10 @@ export default function BusinessSubscriptionScreen() {
   const c = usePalette();
   const t = useT();
   const styles = useThemedStyles(createStyles);
+  const { isTablet } = useResponsive();
+  const tabletContent = isTablet
+    ? { maxWidth: 760, alignSelf: "center" as const, width: "100%" as const }
+    : null;
   const router = useRouter();
   const [sub, setSub] = useState<SubscriptionInfo | null>(null);
   const [loading, setLoading] = useState(true);
@@ -153,7 +158,7 @@ export default function BusinessSubscriptionScreen() {
         </View>
       ) : (
         <ScrollView
-          contentContainerStyle={styles.scroll}
+          contentContainerStyle={[styles.scroll, tabletContent]}
           refreshControl={
             <RefreshControl
               refreshing={refreshing}

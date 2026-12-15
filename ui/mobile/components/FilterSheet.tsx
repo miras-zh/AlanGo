@@ -161,6 +161,9 @@ function createStyles(c: Palette) {
     },
     sheet: {
       maxHeight: "88%",
+      width: "100%",
+      maxWidth: 560,
+      alignSelf: "center",
       backgroundColor: c.surface,
       borderTopLeftRadius: radii.modal,
       borderTopRightRadius: radii.modal,

@@ -25,6 +25,7 @@ import DateTimePicker, {
   type DateTimePickerEvent,
 } from "@react-native-community/datetimepicker";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useResponsive } from "@/lib/responsive";
 import { useFocusEffect, useRouter } from "expo-router";
 import { resolveMyArenaId } from "@/lib/business";
 import { Ionicons } from "@expo/vector-icons";
@@ -96,6 +97,10 @@ export default function BusinessProfileScreen() {
   const c = usePalette();
   const t = useT();
   const styles = useThemedStyles(createStyles);
+  const { isTablet } = useResponsive();
+  const tabletContent = isTablet
+    ? { maxWidth: 760, alignSelf: "center" as const, width: "100%" as const }
+    : null;
   const router = useRouter();
   const [user, setUser] = useState(getSessionUser());
   const [arena, setArena] = useState<Arena | null>(null);
@@ -440,7 +445,7 @@ export default function BusinessProfileScreen() {
         </Pressable>
       </View>
 
-      <ScrollView contentContainerStyle={styles.scroll}>
+      <ScrollView contentContainerStyle={[styles.scroll, tabletContent]}>
         {/* Arena Big Card */}
         <View style={styles.arenaCard}>
           {coverUrl ? (

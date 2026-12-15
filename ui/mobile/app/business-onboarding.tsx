@@ -13,6 +13,7 @@ import {
 } from "react-native";
 import { appAlert } from "@/lib/alert";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useResponsive } from "@/lib/responsive";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import {
@@ -49,6 +50,10 @@ export default function BusinessOnboardingScreen() {
   const t = useT();
   const styles = useThemedStyles(createStyles);
   const router = useRouter();
+  const { isTablet } = useResponsive();
+  const tabletContent = isTablet
+    ? { maxWidth: 760, alignSelf: "center" as const, width: "100%" as const }
+    : null;
   const [step, setStep] = useState(1);
   const [venueType, setVenueType] = useState<VenueType | null>(null);
   const [title, setTitle] = useState("");
@@ -178,7 +183,7 @@ export default function BusinessOnboardingScreen() {
           <View style={[styles.progressFill, { width: `${(step / TOTAL_STEPS) * 100}%` }]} />
         </View>
 
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={[styles.content, tabletContent]} keyboardShouldPersistTaps="handled">
           {step === 1 && (
             <>
               <Text style={styles.title}>{t("onb.q1")}</Text>

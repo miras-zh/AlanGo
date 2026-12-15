@@ -15,6 +15,7 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useResponsive } from "@/lib/responsive";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import DateTimePicker, {
@@ -53,6 +54,10 @@ export default function BusinessRemindersScreen() {
   const c = usePalette();
   const t = useT();
   const styles = useThemedStyles(createStyles);
+  const { isTablet } = useResponsive();
+  const tabletContent = isTablet
+    ? { maxWidth: 760, alignSelf: "center" as const, width: "100%" as const }
+    : null;
   const router = useRouter();
 
   const [data, setData] = useState<RemindersDashboard>({ smart: [], tasks: [] });
@@ -178,7 +183,7 @@ export default function BusinessRemindersScreen() {
         </View>
       ) : (
         <ScrollView
-          contentContainerStyle={styles.scroll}
+          contentContainerStyle={[styles.scroll, tabletContent]}
           refreshControl={
             <RefreshControl
               refreshing={refreshing}

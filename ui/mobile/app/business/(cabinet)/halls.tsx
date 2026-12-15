@@ -16,6 +16,7 @@ import {
 import { appAlert } from "@/lib/alert";
 import { KeyboardSheetView } from "@/components/KeyboardSheetView";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useResponsive } from "@/lib/responsive";
 import { useFocusEffect, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { radii, spacing, typography } from "@/constants/theme";
@@ -74,6 +75,10 @@ export default function BusinessHallsScreen() {
   const c = usePalette();
   const t = useT();
   const styles = useThemedStyles(createStyles);
+  const { isTablet } = useResponsive();
+  const tabletContent = isTablet
+    ? { maxWidth: 760, alignSelf: "center" as const, width: "100%" as const }
+    : null;
   const router = useRouter();
   const [arenaId, setArenaId] = useState<number | null>(null);
   const [venueType, setVenueType] = useState<VenueType | null>(null);
@@ -340,7 +345,7 @@ export default function BusinessHallsScreen() {
       <FlatList
         data={halls}
         keyExtractor={(item) => String(item.id)}
-        contentContainerStyle={styles.list}
+        contentContainerStyle={[styles.list, tabletContent]}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}

@@ -3,6 +3,8 @@ import { usePalette } from "@/theme/palette";
 import { useT } from "@/lib/i18n";
 import { usePendingCount } from "@/lib/pendingBookings";
 import { useMyArenaId } from "@/lib/business";
+import { IS_IPAD } from "@/lib/deviceInfo";
+import { BusinessJsTabsLayout } from "@/components/BusinessJsTabsLayout";
 
 // iOS: системный UITabBar (Expo Router NativeTabs). На iOS 26+ ОС рисует его в
 // стиле Liquid Glass — плавающий стеклянный бар со «стеклянной линзой» на
@@ -12,7 +14,17 @@ import { useMyArenaId } from "@/lib/business";
 //
 // NativeTabs не умеет переходить на скрытые табы, поэтому вторичные CRM-экраны
 // вынесены из группы (cabinet) в родительский Stack (app/business/_layout.tsx).
+// iPad: системный UITabBar ломается в полноэкранном режиме (как и в клиентских
+// вкладках — отказ App Store Review 2.1(a)), поэтому там используем JS-таббар.
+// iPhone остаётся на NativeTabs.
 export default function BusinessCabinetLayoutIOS() {
+  if (IS_IPAD) {
+    return <BusinessJsTabsLayout />;
+  }
+  return <BusinessCabinetNativeTabs />;
+}
+
+function BusinessCabinetNativeTabs() {
   const c = usePalette();
   const t = useT();
   const pending = usePendingCount(true);

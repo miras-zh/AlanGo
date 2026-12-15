@@ -14,6 +14,7 @@ import {
 } from "react-native";
 import { appAlert } from "@/lib/alert";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useResponsive } from "@/lib/responsive";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useMyArenaId } from "@/lib/business";
@@ -58,6 +59,10 @@ export default function BusinessClientsScreen() {
   const c = usePalette();
   const t = useT();
   const styles = useThemedStyles(createStyles);
+  const { isTablet } = useResponsive();
+  const tabletContent = isTablet
+    ? { maxWidth: 760, alignSelf: "center" as const, width: "100%" as const }
+    : null;
   const router = useRouter();
   const { arenaId, loading: arenaLoading } = useMyArenaId();
 
@@ -333,7 +338,7 @@ export default function BusinessClientsScreen() {
         <FlatList
           data={filteredClients}
           keyExtractor={(item) => String(item.id)}
-          contentContainerStyle={styles.list}
+          contentContainerStyle={[styles.list, tabletContent]}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
           refreshControl={

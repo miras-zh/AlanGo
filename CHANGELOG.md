@@ -9,6 +9,13 @@
 
 ## [Unreleased]
 
+### 📱 Адаптив под iPad — детали, модалки и бизнес-кабинет (2026-12-15)
+- **Критично (та же причина отказа 2.1(a)):** бизнес-кабинет тоже использовал системный `NativeTabs` на iOS — на iPad его таб-бар ломался так же, как клиентский. Вынес общий [`BusinessJsTabsLayout`](file:///Users/miko/MyProduction/AlanGo/ui/mobile/components/BusinessJsTabsLayout.tsx); `(cabinet)/_layout.ios.tsx` на iPad рендерит JS-таббар, iPhone остаётся на NativeTabs.
+- Детали зала ([hall/[id].tsx](file:///Users/miko/MyProduction/AlanGo/ui/mobile/app/hall/[id].tsx)) и арены ([arena/[id].tsx](file:///Users/miko/MyProduction/AlanGo/ui/mobile/app/arena/[id].tsx)): контент и нижняя панель брони в центр-колонке (maxWidth 720) на планшете; карта ([map.tsx](file:///Users/miko/MyProduction/AlanGo/ui/mobile/app/map.tsx)) осталась полноэкранной.
+- Модалки-шиты центрируются на планшете (maxWidth 560): общий [`FilterSheet`](file:///Users/miko/MyProduction/AlanGo/ui/mobile/components/FilterSheet.tsx) (фильтры залов и событий), `CityPickerModal`, `SportSearchFiltersModal`, лист подтверждения брони; `PaymentModal` уже был центрирован. На iPhone без изменений (ширина меньше порога).
+- Бизнес-экраны: контент в центр-колонке (maxWidth 760) — кабинет (дашборд, залы, расписание, брони, профиль) и вторичные CRM-экраны (клиенты, доход, акции, напоминания, персонал, подписка, онбординг).
+- `tsc --noEmit` без ошибок. Проверено на симуляторе iPad Air 11″: главная/залы/события/профиль, детали зала, центрированная модалка фильтров. Бизнес-кабинет требует входа под бизнес-аккаунтом (фикс идентичен уже проверенному клиентскому).
+
 ### 📱 Полноэкранный режим и адаптив под iPad — Фаза 0 + клиентские вкладки (2026-12-15)
 - [`ui/mobile/app.json`](file:///Users/miko/MyProduction/AlanGo/ui/mobile/app.json): `ios.supportsTablet: true` (приложение теперь занимает весь экран iPad, а не масштабированное окно iPhone), `ios.buildNumber` `19 → 20`. iPad-ориентации приведены к `portrait` (локально в `ios/`, в проде задаёт prebuild из `orientation: "portrait"`).
 - [`ui/mobile/lib/responsive.ts`](file:///Users/miko/MyProduction/AlanGo/ui/mobile/lib/responsive.ts): хук `useResponsive` (`isTablet`, `contentMaxWidth`, число колонок) — планшет определяется по ширине окна.

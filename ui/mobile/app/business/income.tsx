@@ -15,6 +15,7 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useResponsive } from "@/lib/responsive";
 import { useFocusEffect, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { appAlert } from "@/lib/alert";
@@ -90,6 +91,10 @@ export default function BusinessIncomeScreen() {
   const localeTag = useLocaleTag();
   const { isDark } = useAppTheme();
   const styles = useThemedStyles(createStyles);
+  const { isTablet } = useResponsive();
+  const tabletContent = isTablet
+    ? { maxWidth: 760, alignSelf: "center" as const, width: "100%" as const }
+    : null;
   const router = useRouter();
   const { arenaId, loading: arenaLoading } = useMyArenaId();
 
@@ -442,7 +447,7 @@ export default function BusinessIncomeScreen() {
         </View>
       ) : (
         <ScrollView
-          contentContainerStyle={styles.scroll}
+          contentContainerStyle={[styles.scroll, tabletContent]}
           refreshControl={
             <RefreshControl
               refreshing={refreshing}

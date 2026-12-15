@@ -11,6 +11,7 @@ import {
 } from "react-native";
 import { appAlert } from "@/lib/alert";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useResponsive } from "@/lib/responsive";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { getSessionUser } from "@/lib/auth";
@@ -38,6 +39,10 @@ export default function BusinessDashboardScreen() {
   const c = usePalette();
   const t = useT();
   const styles = useThemedStyles(createStyles);
+  const { isTablet } = useResponsive();
+  const tabletContent = isTablet
+    ? { maxWidth: 760, alignSelf: "center" as const, width: "100%" as const }
+    : null;
   const router = useRouter();
   const [user, setUser] = useState(getSessionUser());
   const [arena, setArena] = useState<Arena | null>(null);
@@ -145,7 +150,7 @@ export default function BusinessDashboardScreen() {
       </View>
 
       <ScrollView
-        contentContainerStyle={styles.scroll}
+        contentContainerStyle={[styles.scroll, tabletContent]}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}

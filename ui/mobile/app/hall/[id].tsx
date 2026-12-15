@@ -17,6 +17,7 @@ import {
 import { appAlert } from "@/lib/alert";
 import { KeyboardSheetView } from "@/components/KeyboardSheetView";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import { useResponsive } from "@/lib/responsive";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { radii, spacing, typography } from "@/constants/theme";
@@ -93,6 +94,7 @@ export default function HallDetailScreen() {
   const styles = useThemedStyles(createStyles);
   const { id } = useLocalSearchParams();
   const router = useRouter();
+  const { isTablet } = useResponsive();
 
   const [hall, setHall] = useState<Hall | null>(null);
   const [loading, setLoading] = useState(true);
@@ -292,7 +294,10 @@ export default function HallDetailScreen() {
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
       <ScrollView
-        contentContainerStyle={styles.scroll}
+        contentContainerStyle={[
+          styles.scroll,
+          isTablet && { maxWidth: 720, alignSelf: "center", width: "100%" },
+        ]}
         showsVerticalScrollIndicator={false}
       >
         {/* 1. Hero Image Gallery (Screen 4) */}
@@ -631,6 +636,7 @@ export default function HallDetailScreen() {
 
       {/* 5. Sticky Bottom Action Bar (Screen 4) */}
       <View style={styles.stickyFooter}>
+        <View style={[styles.footerInner, isTablet && { maxWidth: 720, alignSelf: "center" }]}>
         <View style={styles.footerPriceWrap}>
           <Text style={styles.footerPriceLabel}>{t("venueCard.from")}</Text>
           <Text style={styles.footerPriceValue}>
@@ -658,6 +664,7 @@ export default function HallDetailScreen() {
             {selectedSlot ? t("hall.bookAt", { time: selectedSlot.start }) : t("common.book")}
           </Text>
         </Pressable>
+        </View>
       </View>
 
       {/* Booking Confirmation Sheet */}
@@ -1169,6 +1176,12 @@ const createStyles = (c: Palette) =>
     paddingTop: 14,
     paddingBottom: 28,
   },
+  footerInner: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    width: "100%",
+  },
   footerPriceWrap: {
     flexDirection: "row",
     alignItems: "baseline",
@@ -1214,6 +1227,9 @@ const createStyles = (c: Palette) =>
     borderColor: c.border,
     paddingBottom: 32,
     maxHeight: "90%",
+    width: "100%",
+    maxWidth: 560,
+    alignSelf: "center",
   },
   modalHeader: {
     flexDirection: "row",

@@ -12,6 +12,7 @@ import {
 } from "react-native";
 import { appAlert } from "@/lib/alert";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useResponsive } from "@/lib/responsive";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { spacing } from "@/constants/theme";
@@ -39,6 +40,7 @@ export default function ArenaDetailScreen() {
   const styles = useThemedStyles(createStyles);
   const { id } = useLocalSearchParams();
   const router = useRouter();
+  const { isTablet } = useResponsive();
   const [arena, setArena] = useState<Arena | null>(null);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
@@ -143,7 +145,12 @@ export default function ArenaDetailScreen() {
         </Pressable>
       </View>
 
-      <ScrollView contentContainerStyle={styles.scroll}>
+      <ScrollView
+        contentContainerStyle={[
+          styles.scroll,
+          isTablet && { maxWidth: 720, alignSelf: "center", width: "100%" },
+        ]}
+      >
         {/* Arena Header Image */}
         <View style={styles.imageWrap}>
           {arena.imageUrl ? (

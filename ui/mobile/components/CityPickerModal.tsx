@@ -182,6 +182,9 @@ const createStyles = (c: Palette) =>
     borderTopRightRadius: 24,
     maxHeight: "85%",
     minHeight: "40%",
+    width: "100%",
+    maxWidth: 560,
+    alignSelf: "center",
     paddingBottom: Platform.OS === "ios" ? 16 : 24,
   },
   header: {

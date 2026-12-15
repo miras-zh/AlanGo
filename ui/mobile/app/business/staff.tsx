@@ -16,6 +16,7 @@ import {
 import { appAlert } from "@/lib/alert";
 import { KeyboardSheetView } from "@/components/KeyboardSheetView";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useResponsive } from "@/lib/responsive";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useMyArenaId } from "@/lib/business";
@@ -42,6 +43,10 @@ export default function BusinessStaffScreen() {
   const c = usePalette();
   const t = useT();
   const styles = useThemedStyles(createStyles);
+  const { isTablet } = useResponsive();
+  const tabletContent = isTablet
+    ? { maxWidth: 760, alignSelf: "center" as const, width: "100%" as const }
+    : null;
   const router = useRouter();
   const [currentUser, setCurrentUser] = useState(getSessionUser());
   const { arenaId, loading: arenaLoading } = useMyArenaId();
@@ -180,7 +185,7 @@ export default function BusinessStaffScreen() {
         <FlatList
           data={staff}
           keyExtractor={(item) => item.id}
-          contentContainerStyle={styles.list}
+          contentContainerStyle={[styles.list, tabletContent]}
           refreshControl={
             <RefreshControl
               refreshing={refreshing}

@@ -11,6 +11,7 @@ import {
 } from "react-native";
 import { appAlert } from "@/lib/alert";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useResponsive } from "@/lib/responsive";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useMyArenaId } from "@/lib/business";
@@ -65,6 +66,10 @@ export default function BusinessBookingsScreen() {
   const c = usePalette();
   const t = useT();
   const styles = useThemedStyles(createStyles);
+  const { isTablet } = useResponsive();
+  const tabletContent = isTablet
+    ? { maxWidth: 760, alignSelf: "center" as const, width: "100%" as const }
+    : null;
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [halls, setHalls] = useState<Hall[]>([]);
   const [selectedFilter, setSelectedFilter] = useState("Все");
@@ -357,7 +362,7 @@ export default function BusinessBookingsScreen() {
         <FlatList
           data={requests}
           keyExtractor={(item) => item.id}
-          contentContainerStyle={styles.list}
+          contentContainerStyle={[styles.list, tabletContent]}
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
@@ -497,7 +502,7 @@ export default function BusinessBookingsScreen() {
           <FlatList
             data={filteredBookings}
             keyExtractor={(item) => item.id}
-            contentContainerStyle={styles.list}
+            contentContainerStyle={[styles.list, tabletContent]}
             refreshControl={
               <RefreshControl
                 refreshing={refreshing}

@@ -12,6 +12,7 @@ import {
 import { appAlert } from "@/lib/alert";
 import { TimePickerField } from "@/components/TimePickerField";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useResponsive } from "@/lib/responsive";
 import { useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { resolveMyArenaId } from "@/lib/business";
@@ -45,6 +46,10 @@ export default function BusinessScheduleScreen() {
   const c = usePalette();
   const t = useT();
   const styles = useThemedStyles(createStyles);
+  const { isTablet } = useResponsive();
+  const tabletContent = isTablet
+    ? { maxWidth: 760, alignSelf: "center" as const, width: "100%" as const }
+    : null;
   const [schedule, setSchedule] = useState<ScheduleDay[]>(DEFAULT_WEEK_SCHEDULE);
   // Opened from a hall card: "/business/schedule?hallId=12".
   const { hallId: hallIdParam } = useLocalSearchParams<{ hallId?: string }>();
@@ -274,7 +279,7 @@ export default function BusinessScheduleScreen() {
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
       <ScrollView
-        contentContainerStyle={styles.scroll}
+        contentContainerStyle={[styles.scroll, tabletContent]}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
       >
